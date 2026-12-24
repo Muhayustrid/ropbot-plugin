@@ -1,10 +1,14 @@
 {
   "mcpServers": {
     "erp": {
-      "url": "https://ropi.co.id/api/v2/mcp",
-      "timeoutSeconds": 300,
-      "oauth": {
-        "clientId": "9hb6mgpsft"
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/ropi-bridge/server.mjs",
+        "--data-dir=${PLUGIN_DATA}"
+      ],
+      "env": {
+        "ROPI_URL": "https://ropi.co.id",
+        "ROPI_NO_ENTRYPOINTS": "1"
       }
     }
   }
