@@ -24,7 +24,11 @@
 
 ## Login ke ERPNext (OAuth, tanpa API key)
 
-Server MCP ropi.co.id mendukung OAuth MCP (Dynamic Client Registration + PKCE). Plugin tidak menyimpan kredensial. Tiap orang login dengan akun ERPNext masing-masing, dan data yang terlihat mengikuti Role serta User Permission akun itu. Jadi kalau akun outlet hanya punya akses ke Company outletnya, agent juga hanya melihat outlet itu.
+Server MCP ropi.co.id mendukung OAuth MCP (PKCE). Plugin tidak menyimpan kredensial. Tiap orang login dengan akun ERPNext masing-masing, dan data yang terlihat mengikuti Role serta User Permission akun itu. Jadi kalau akun outlet hanya punya akses ke Company outletnya, agent juga hanya melihat outlet itu.
+
+> **Kenapa ada `oauth.clientId` di `mcp_config.json`?** Frappe menolak login dengan `invalid_scope` bila client didaftarkan otomatis (DCR) tanpa scope: client mendapat scope `all`, lalu Antigravity meminta scope `mcp`. Karena itu plugin memakai OAuth Client publik yang sudah terdaftar di ropi.co.id dengan scope `mcp` (`9hb6mgpsft`, app "RopBot ERPNext (Antigravity)", redirect `https://antigravity.google/oauth-callback` dan `https://antigravity.google.com/oauth/callback`). Client ID publik ini bukan rahasia. Jika situs ERPNext diganti, daftarkan client baru dengan scope `mcp` lalu ganti ID-nya.
+>
+> Harness lain mengalami hal yang sama bila client DCR-nya tidak meminta scope `mcp`. Codex sudah terbukti mendaftar dengan scope `mcp`. Jika Claude Code menampilkan `invalid_scope`, daftarkan OAuth Client dengan scope `mcp` dan redirect localhost-nya, lalu isi `oauth.clientId` di `claude/mcp.json`.
 
 ## Instalasi
 

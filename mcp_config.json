@@ -2,7 +2,10 @@
   "mcpServers": {
     "erp": {
       "url": "https://ropi.co.id/api/v2/mcp",
-      "timeoutSeconds": 300
+      "timeoutSeconds": 300,
+      "oauth": {
+        "clientId": "9hb6mgpsft"
+      }
     }
   }
 }
