@@ -1,0 +1,9 @@
+Copyright (c) 2026 PT Juara Roti Indonesia (Roti Ropi). All rights reserved.
+
+This plugin (RopBot ERPNext) is proprietary and intended for internal use by
+PT Juara Roti Indonesia and its outlets. Copying, redistribution, or use outside
+the company requires written permission from PT Juara Roti Indonesia.
+
+The plugin stores no credentials. Each user authenticates to the company ERPNext
+MCP server (https://ropi.co.id/api/v2/mcp) with their own account, and all data
+access is governed by that account's ERPNext roles and user permissions.

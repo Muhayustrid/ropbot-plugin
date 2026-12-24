@@ -5,8 +5,36 @@
   "author": {
     "name": "PT Juara Roti Indonesia (Roti Ropi)"
   },
-  "agents": "./claude/agents/",
+  "agents": [
+    "./claude/agents/ropbot-juri-purchasing.md",
+    "./claude/agents/ropbot-juri-ppic.md",
+    "./claude/agents/ropbot-juri-manufacturing.md",
+    "./claude/agents/ropbot-juri-stock-inventory.md",
+    "./claude/agents/ropbot-juri.md",
+    "./claude/agents/ropbot-outlet-sales.md",
+    "./claude/agents/ropbot-outlet-marketing.md",
+    "./claude/agents/ropbot-outlet-stock-inventory.md",
+    "./claude/agents/ropbot-outlet-ppic.md",
+    "./claude/agents/ropbot-outlet-purchasing.md",
+    "./claude/agents/ropbot-outlet-accounting.md",
+    "./claude/agents/ropbot-outlet-auditor.md",
+    "./claude/agents/ropbot-outlet-finance.md",
+    "./claude/agents/ropbot-outlet-data-analysis.md",
+    "./claude/agents/ropbot-outlet-data-science.md",
+    "./claude/agents/ropbot-outlet-human-resource.md",
+    "./claude/agents/ropbot-outlet.md",
+    "./claude/agents/ropbot-auditor.md",
+    "./claude/agents/ropbot-accounting.md",
+    "./claude/agents/ropbot-finance.md",
+    "./claude/agents/ropbot-delivery-logistik.md",
+    "./claude/agents/ropbot-human-resource.md",
+    "./claude/agents/ropbot-data-analysis.md",
+    "./claude/agents/ropbot-data-science.md",
+    "./claude/agents/ropbot-direksi.md",
+    "./claude/agents/ropbot-flow-builder.md"
+  ],
   "skills": "./skills/",
   "hooks": "./claude/hooks.json",
-  "mcpServers": "./claude/mcp.json"
+  "mcpServers": "./claude/mcp.json",
+  "license": "LicenseRef-Proprietary"
 }
