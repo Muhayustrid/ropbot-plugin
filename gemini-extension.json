@@ -1,0 +1,11 @@
+{
+  "name": "ropbot",
+  "version": "1.0.0",
+  "description": "RopBot ERPNext agents for PT Juara Roti Indonesia (Roti Ropi), MCP-only.",
+  "contextFileName": "portable/AGENTS.md",
+  "mcpServers": {
+    "ropbot-erp": {
+      "httpUrl": "https://ropi.co.id/api/v2/mcp"
+    }
+  }
+}

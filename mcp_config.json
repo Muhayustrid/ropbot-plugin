@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "erp": {
+      "url": "https://ropi.co.id/api/v2/mcp",
+      "timeoutSeconds": 300
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "ropbot",
+  "version": "1.0.0",
+  "description": "26 RopBot agents for PT Juara Roti Indonesia (Roti Ropi) that work on ERPNext only through the Frappe MCP server (OAuth per user). Delete and submit/cancel are blocked by a PreToolUse hook.",
+  "author": {
+    "name": "PT Juara Roti Indonesia (Roti Ropi)"
+  },
+  "agents": "./claude/agents/",
+  "skills": "./skills/",
+  "hooks": "./claude/hooks.json",
+  "mcpServers": "./claude/mcp.json"
+}

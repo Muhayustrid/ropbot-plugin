@@ -1,0 +1,15 @@
+{
+  "name": "ropbot",
+  "displayName": "RopBot ERPNext",
+  "version": "1.0.0",
+  "description": "26 RopBot agents for PT Juara Roti Indonesia (Roti Ropi) that work on ERPNext only through the Frappe MCP server: JURI (pusat), 187 outlets, group divisions, plus a Flow builder. Each user signs in with their own ERPNext account; delete and submit/cancel are blocked by a hook.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "PT Juara Roti Indonesia (Roti Ropi)"
+  },
+  "suggestedPrompts": [
+    "Ringkas omset POSNext semua outlet kemarin, pisahkan Shift 1 dan Shift 2, lalu export ke Excel",
+    "Cek batch bahan baku dan SFG di gudang PT. JUARA ROTI INDONESIA yang expired dalam 7 hari",
+    "Audit selisih Delivery Note vs Purchase Receipt intercompany minggu ini"
+  ]
+}

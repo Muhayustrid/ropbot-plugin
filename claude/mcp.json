@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ropbot-erp": {
+      "type": "http",
+      "url": "https://ropi.co.id/api/v2/mcp"
+    }
+  }
+}
