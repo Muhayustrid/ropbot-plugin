@@ -117,6 +117,15 @@ Otomatis memakai bridge lokal dan konfigurasi `~/.config/ropi-mcp/config.json` (
 
 > Hook pemblokir otomatis aktif di Antigravity dan Claude Code. Di Codex, Cursor, dan Gemini CLI, aturan keamanan berasal dari `portable/AGENTS.md` dan prompt persetujuan bawaan harness, jadi biarkan persetujuan tool MCP tetap manual.
 
+## Dokumentasi Lengkap
+
+| Dokumen | Isi |
+|---|---|
+| [docs/configuration-and-urls.md](./docs/configuration-and-urls.md) | Cara mengganti URL situs ERPNext (fleksibel), login OAuth PKCE/DCR, multi-profil & env var |
+| [docs/agents-and-skills.md](./docs/agents-and-skills.md) | Katalog 30 agent, panduan memilih agent, contoh prompt, dan indeks 45 skill |
+| [docs/security-and-guardrails.md](./docs/security-and-guardrails.md) | 4 lapis keamanan, Multi-Company guard, Draft-Only, dan rincian hook pemblokir |
+| [docs/troubleshooting.md](./docs/troubleshooting.md) | Solusi cepat error 401, ganti situs, `invalid_scope`, permission, dan Node.js |
+
 ## Keamanan
 
 - Default read-only. Agent operasional hanya boleh membuat/mengubah **Draft** setelah konfirmasi user.
