@@ -2,7 +2,7 @@
   "name": "ropbot",
   "displayName": "RopBot ERPNext",
   "version": "1.0.0",
-  "description": "26 RopBot agents for PT Juara Roti Indonesia (Roti Ropi) that work on ERPNext only through the Frappe MCP server: JURI (pusat), 187 outlets, group divisions, plus a Flow builder. Each user signs in with their own ERPNext account; delete and submit/cancel are blocked by a hook.",
+  "description": "30 RopBot agents for PT Juara Roti Indonesia (Roti Ropi) that work on ERPNext only through the Frappe MCP server: RopBot Orkestrator, 14 JURI agents (hub + 13 symmetric divisions), 14 Outlet agents (hub + 13 symmetric divisions), plus a Flow builder. Each user signs in with their own ERPNext account; delete and submit/cancel are blocked by a hook.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "PT Juara Roti Indonesia (Roti Ropi)"

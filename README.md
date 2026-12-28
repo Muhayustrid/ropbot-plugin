@@ -1,12 +1,12 @@
 # RopBot ERPNext
 
-26 agent AI untuk ERPNext PT Juara Roti Indonesia (Roti Ropi), versi lokal dari ekosistem Frappe Flow "RopBot". Semua agent bekerja **hanya lewat server MCP Frappe** di `https://ropi.co.id/api/v2/mcp`.
+30 agent AI untuk ERPNext PT Juara Roti Indonesia (Roti Ropi), versi lokal dari ekosistem Frappe Flow "RopBot". Semua agent bekerja **hanya lewat server MCP Frappe** di `https://ropi.co.id/api/v2/mcp`.
 
 | Kelompok | Agent | Cakupan Company |
 |---|---|---|
-| RopBot JURI (5) | `ropbot-juri` (hub), `-purchasing`, `-ppic`, `-manufacturing`, `-stock-inventory` | Hanya `PT. JUARA ROTI INDONESIA` |
-| RopBot Outlet (12) | `ropbot-outlet` (hub), `-sales`, `-marketing`, `-stock-inventory`, `-ppic`, `-purchasing`, `-accounting`, `-auditor`, `-finance`, `-data-analysis`, `-data-science`, `-human-resource` | Semua Company kecuali pusat dan 6 Company uji |
-| RopBot Grup (8) | `ropbot-direksi` (hub utama), `-auditor`, `-accounting`, `-finance`, `-delivery-logistik`, `-human-resource`, `-data-analysis`, `-data-science` | Pusat + outlet, tanpa 6 Company uji |
+| RopBot Orkestrator (1) | `ropbot-orkestrator` (hub utama atas JURI & Outlet) | Pusat + 187 outlet valid, tanpa 6 Company uji |
+| RopBot JURI (14) | `ropbot-juri` (hub) + 13 divisi simetris (`-sales`, `-marketing`, `-purchasing`, `-ppic`, `-manufacturing`, `-stock-inventory`, `-delivery-logistik`, `-accounting`, `-finance`, `-auditor`, `-human-resource`, `-data-analysis`, `-data-science`) | Hanya `PT. JUARA ROTI INDONESIA` |
+| RopBot Outlet (14) | `ropbot-outlet` (hub) + 13 divisi simetris (`-sales`, `-marketing`, `-purchasing`, `-ppic`, `-manufacturing`, `-stock-inventory`, `-delivery-logistik`, `-accounting`, `-finance`, `-auditor`, `-human-resource`, `-data-analysis`, `-data-science`) | Semua Company kecuali pusat dan 6 Company uji |
 | Builder (1) | `ropbot-flow-builder` | Konfigurasi Frappe Flow di ERPNext |
 
 6 Company uji yang selalu dikecualikan: `TRAINING`, `DR OEN TEST`, `Coba Buat`, `qwerty`, `JURI SUPPLIER TRAINING`, `JURI GROUP`.
@@ -15,8 +15,8 @@
 
 | Path | Untuk | Isi |
 |---|---|---|
-| `.antigravity-plugin/plugin.json`, `mcp_config.json`, `hooks.json`, `agents/`, `rules/` | Antigravity (App, CLI, IDE) | Manifest, server MCP `erp` (jadi `ropbot_erp`), hook pemblokir, 26 agent, rule singkat |
-| `.claude-plugin/plugin.json`, `claude/mcp.json`, `claude/hooks.json`, `claude/agents/` | Claude Code | Manifest, server MCP `ropbot-erp`, hook pemblokir, 26 subagent |
+| `.antigravity-plugin/plugin.json`, `mcp_config.json`, `hooks.json`, `agents/`, `rules/` | Antigravity (App, CLI, IDE) | Manifest, server MCP `erp` (jadi `ropbot_erp`), hook pemblokir, 30 agent, rule singkat |
+| `.claude-plugin/plugin.json`, `claude/mcp.json`, `claude/hooks.json`, `claude/agents/` | Claude Code | Manifest, server MCP `ropbot-erp`, hook pemblokir, 30 subagent |
 | `skills/` (45 skill) | Semua harness yang mendukung Agent Skills | 4 skill inti MCP + 41 SOP divisi |
 | `portable/AGENTS.md` | Codex, Cursor, Gemini CLI, dan lainnya | Aturan MCP, konteks perusahaan, daftar peran |
 | `gemini-extension.json` | Gemini CLI | Extension manifest + MCP |

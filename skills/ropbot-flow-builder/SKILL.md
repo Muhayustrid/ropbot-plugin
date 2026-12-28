@@ -30,7 +30,7 @@ Selalu jalankan `get_doctype_schema` dulu; skema bisa berubah saat Frappe di-upd
 2. **Judul Flow Trigger** tidak boleh mengandung `/`.
 3. **Record buatan user**: `is_system_generated = 0` dan `app` dikosongkan. Format `app/nama` hanya untuk record system milik app.
 4. **Knowledge Base** hanya bisa dibuat setelah `Flow Knowledge Settings.embedding_model` diisi Flow Model embedding. Cek dulu dengan `get_document("Flow Knowledge Settings", "Flow Knowledge Settings")`.
-5. **Urutan Flow Agent**: buat semua agent divisi dulu, hub (`RopBot JURI`, `RopBot Outlet`, `RopBot - Direksi`) terakhir agar link `sub_agents` valid.
+5. **Urutan Flow Agent**: buat 26 agent divisi dulu (13 JURI + 13 Outlet), lalu hub `RopBot JURI` dan `RopBot Outlet`, lalu `RopBot Orkestrator` paling akhir agar semua link `sub_agents` valid.
 6. **Flow Trigger baru** selalu `enabled = 0`; user menguji dengan **Run Now** sebelum menyalakan.
 7. **Idempoten**: `list_documents` dulu. Jika record sudah ada, `update_document`; jangan membuat duplikat.
 
