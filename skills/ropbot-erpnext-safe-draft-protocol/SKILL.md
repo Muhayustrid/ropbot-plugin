@@ -11,4 +11,4 @@ description: "Gunakan wajib sebelum membuat atau memperbarui dokumen Draft di ER
 2. Panggil resep **R8 draft-guard** (skill `ropbot-mcp-query-recipes`) untuk memastikan belum ada Draft serupa yang menggantung.
 3. Panggil `get_doctype_schema(<doctype>)` untuk memverifikasi seluruh field wajib (`reqd`) dan nama field yang valid.
 4. Tampilkan ringkasan field penting yang akan dibuat/diubah (Company, Tanggal, Item/Akun, Qty/Nominal) lalu jalankan `create` atau `update`.
-5. Setelah berhasil, berikan tautan `[DOC-NAME](https://ropi.co.id/desk/<doctype-slug>/DOC-NAME)` dan ingatkan user bahwa dokumen berstatus **Draft** dan perlu direview/di-submit manual.
+5. Setelah berhasil, berikan tautan `[DOC-NAME](<SITE_URL>/desk/<doctype-slug>/DOC-NAME)` dan ingatkan user bahwa dokumen berstatus **Draft** dan perlu direview/di-submit manual.

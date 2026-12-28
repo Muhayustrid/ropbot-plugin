@@ -11,7 +11,7 @@ Semua perubahan dilakukan dengan `create_document` / `update_document` pada DocT
 
 Jika workspace berisi repo "Robot AI ERPNext", definisi resmi ada di `imports/json/` (`flow_tools_custom.json`, `flow_skills.json`, `flow_agents.json`, `flow_knowledge_bases.json`, `flow_knowledge_sources.json`, `flow_triggers.json`) dan generatornya di `scripts/`. Utamakan file itu daripada menulis ulang dari ingatan.
 
-## Skema yang terverifikasi (Frappe Flow di ropi.co.id)
+## Skema yang terverifikasi (Frappe Flow v16)
 
 | DocType | Autoname | Field wajib dan penting |
 |---|---|---|
@@ -48,4 +48,4 @@ Selalu jalankan `get_doctype_schema` dulu; skema bisa berubah saat Frappe di-upd
 1. Tampilkan rencana (record apa yang dibuat/diubah) dan minta konfirmasi user.
 2. Deploy berurutan: Flow Tool, Knowledge Base, Knowledge Source, Flow Skill, Flow Agent (hub terakhir), Flow Trigger.
 3. Verifikasi dengan `list_documents` per DocType dan `get_document` pada satu agent hub (jumlah tools, sub_agents, skills, roles).
-4. Laporkan ringkasan created/updated/skipped/failed beserta link `https://ropi.co.id/desk/flow-agent/<nama>`.
+4. Laporkan ringkasan created/updated/skipped/failed beserta link `<SITE_URL>/desk/flow-agent/<nama>` (`<SITE_URL>` = situs ERPNext aktif, default `https://ropi.co.id`).

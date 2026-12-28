@@ -11,4 +11,4 @@ description: "Gunakan untuk memantau status, bottleneck, material transfer, dan 
 2. Kelompokkan per tahap produksi (Tahap 1 Mixing/Adonan -> Tahap 2 Dividing/Filling -> Tahap 3 Frozen Packing & QR Batch `50x20`/`50x30 mm`).
 3. Bandingkan `material_transferred_for_manufacturing` vs `qty` vs `produced_qty` serta `expected_delivery_date`.
 4. Identifikasi bottleneck (bahan baku belum ditransfer, WIP menumpuk di tahap tengah, atau `Quality Inspection` belum lulus).
-5. Tampilkan daftar WO berisiko telat beserta tautan `https://ropi.co.id/desk/work-order/...` dan rekomendasi aksi supervisor.
+5. Tampilkan daftar WO berisiko telat beserta tautan `<SITE_URL>/desk/work-order/...` dan rekomendasi aksi supervisor.

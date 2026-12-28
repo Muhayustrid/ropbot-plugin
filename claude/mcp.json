@@ -1,8 +1,14 @@
 {
   "mcpServers": {
     "ropbot-erp": {
-      "type": "http",
-      "url": "https://ropi.co.id/api/v2/mcp"
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/ropi-bridge/server.mjs"
+      ],
+      "env": {
+        "ROPI_NO_ENTRYPOINTS": "1"
+      }
     }
   }
 }

@@ -13,4 +13,4 @@ description: "Gunakan untuk mengaudit kesesuaian Delivery Note vs Purchase Recei
    - **DN Menggantung:** DN intercompany sudah submit > 24 jam namun belum ada PR di Company penerima.
    - **Unbilled / Unmatched Invoicing:** DN sudah submit namun `Sales Invoice` / `Purchase Invoice` pasangannya belum lengkap.
    - **Pelanggaran Transfer Antar-Outlet:** Cek `Stock Entry` (Material Transfer) yang berpotensi memindahkan stok antar-gudang outlet berbeda Company secara tidak sah.
-3. Klasifikasikan temuan (CRITICAL/HIGH/MEDIUM), sertakan link `https://ropi.co.id/desk/...`, PIC penanggung jawab, dan rekomendasi tindak lanjut.
+3. Klasifikasikan temuan (CRITICAL/HIGH/MEDIUM), sertakan link `<SITE_URL><SITE_URL>/desk/...`, PIC penanggung jawab, dan rekomendasi tindak lanjut.

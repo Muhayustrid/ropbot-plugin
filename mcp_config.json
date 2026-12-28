@@ -7,7 +7,6 @@
         "--data-dir=${PLUGIN_DATA}"
       ],
       "env": {
-        "ROPI_URL": "https://ropi.co.id",
         "ROPI_NO_ENTRYPOINTS": "1"
       }
     }

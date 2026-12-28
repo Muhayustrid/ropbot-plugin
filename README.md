@@ -1,6 +1,6 @@
 # RopBot ERPNext
 
-30 agent AI untuk ERPNext PT Juara Roti Indonesia (Roti Ropi), versi lokal dari ekosistem Frappe Flow "RopBot". Semua agent bekerja **hanya lewat server MCP Frappe** di `https://ropi.co.id/api/v2/mcp`.
+30 agent AI untuk ERPNext PT Juara Roti Indonesia (Roti Ropi), versi lokal dari ekosistem Frappe Flow "RopBot". Semua agent bekerja **hanya lewat server MCP Frappe** (`/api/v2/mcp`) dengan URL situs yang fleksibel (default `https://ropi.co.id`, bisa diarahkan ke staging/Frappe Cloud/domain ERPNext lain tanpa edit plugin).
 
 | Kelompok | Agent | Cakupan Company |
 |---|---|---|
@@ -22,13 +22,32 @@
 | `gemini-extension.json` | Gemini CLI | Extension manifest + MCP |
 | `scripts/erp_write_guard.mjs` | Antigravity + Claude Code | Hook PreToolUse (butuh Node.js) |
 
-## Login ke ERPNext (OAuth, tanpa API key)
+## Login ke ERPNext & Mengganti URL Situs (Fleksibel, Tanpa API Key)
 
-Server MCP ropi.co.id mendukung OAuth MCP (PKCE). Plugin tidak menyimpan kredensial. Tiap orang login dengan akun ERPNext masing-masing, dan data yang terlihat mengikuti Role serta User Permission akun itu. Jadi kalau akun outlet hanya punya akses ke Company outletnya, agent juga hanya melihat outlet itu.
+Server MCP Frappe v16 mendukung OAuth MCP (PKCE + Dynamic Client Registration). Plugin tidak menyimpan kredensial. Tiap orang login dengan akun ERPNext masing-masing, dan data yang terlihat mengikuti Role serta User Permission akun itu.
 
-> **Kenapa Antigravity memakai bridge lokal (`scripts/ropi-bridge/server.mjs`)?** Remote HTTP OAuth bawaan Antigravity gagal di Frappe (`invalid_scope` saat DCR tidak mengirim `scope: "mcp"`, dan `Mismatching redirect URI` jika `OAuth Client` manual memiliki 2 baris `Redirect URIs` dipisah newline karena `confirm_redirect_uri` Frappe memisah dengan spasi). Bridge ini menjalankan **OAuth 2.0 + PKCE + DCR** otomatis dengan `scope: "mcp"` dan **1** loopback redirect (`http://127.0.0.1:43821/callback`), menyimpan token + auto-refresh lokal di `~/.config/ropi-mcp/config.json` (dibagikan bersama plugin `ropi-mcp-app`), tanpa perlu `OAuth Client` manual di ERPNext.
->
-> Untuk login/ganti akun lewat terminal: `node scripts/ropi-bridge/server.mjs login` (logout: `logout`). Harness lain (`claude/mcp.json`, Codex, Cursor) tetap dapat memakai HTTP OAuth bawaan masing-masing.
+**URL situs tidak dikunci ke `ropi.co.id`**. Bridge lokal (`scripts/ropi-bridge/server.mjs`, dipakai bersama oleh Antigravity, Claude Code, dan Gemini CLI) menentukan URL situs dengan urutan prioritas:
+1. Environment variable `ROPI_URL` atau `ROPI_SITE_URL` (opsional, untuk override per sesi/staging).
+2. Field `"url"` yang tersimpan saat login di `~/.config/ropi-mcp/config.json` (dibagikan bersama plugin `ropi-mcp-app`).
+3. Default `https://ropi.co.id` jika belum ada konfigurasi.
+
+### Cara Login atau Pindah Situs ERPNext
+
+```bash
+# Login ke default (https://ropi.co.id)
+node scripts/ropi-bridge/server.mjs login
+
+# Login ke situs ERPNext lain (staging, Frappe Cloud, atau domain lain)
+node scripts/ropi-bridge/server.mjs login https://ropierpnext.frappe.cloud
+node scripts/ropi-bridge/server.mjs login https://erp.domain-anda.com
+
+# Logout / ganti akun
+node scripts/ropi-bridge/server.mjs logout
+```
+
+Atau dari dalam Antigravity: panggil tool `open_ropi` → masukkan **Site URL** tujuan → klik **Sign in with ERPNext**.
+
+> **Kenapa memakai bridge lokal (`scripts/ropi-bridge/server.mjs`)?** Remote HTTP OAuth bawaan beberapa harness gagal di Frappe (`invalid_scope` saat DCR tidak mengirim `scope: "mcp"`, dan `Mismatching redirect URI` jika `OAuth Client` manual memiliki 2 baris `Redirect URIs` dipisah newline). Bridge ini menjalankan **OAuth 2.0 + PKCE + DCR** otomatis dengan `scope: "mcp"` dan 1 loopback redirect (`http://127.0.0.1:43821/callback`), menyimpan token + auto-refresh + URL situs lokal di `~/.config/ropi-mcp/config.json` (`0600`), tanpa perlu `OAuth Client` manual di ERPNext.
 
 ## Instalasi
 
@@ -42,7 +61,7 @@ agy plugin install /path/to/ropbot-plugin
 agy plugin validate /path/to/ropbot-plugin
 ```
 
-Lalu buka **Plugins > Installed > RopBot ERPNext**, klik **Authenticate** pada server `erp`, dan login dengan akun ERPNext. Pilih agent di daftar agent App, atau dari terminal: `agy --agent ropbot-outlet`.
+Lalu login ke situs ERPNext tujuan lewat `node ~/.gemini/config/plugins/ropbot/scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda]` (atau lewat tool `open_ropi`). Pilih agent di daftar agent App, atau dari terminal: `agy --agent ropbot-outlet`.
 
 ### Claude Code
 
@@ -53,28 +72,40 @@ claude plugin install ropbot
 claude --plugin-dir /path/to/ropbot-plugin
 ```
 
-Jalankan `/mcp`, pilih `ropbot-erp`, lalu **Authenticate**. Subagent dipanggil dengan nama, misalnya "pakai ropbot-outlet-finance untuk rekonsiliasi shift kemarin".
+Claude Code memakai bridge stdio yang sama (`~/.config/ropi-mcp/config.json`), jadi cukup login sekali (lewat `node scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda]` atau env `ROPI_URL`). Subagent dipanggil dengan nama, misalnya "pakai ropbot-outlet-finance untuk rekonsiliasi shift kemarin".
 
 ### Codex CLI
 
-Tambahkan di `~/.codex/config.toml`:
+Tambahkan di `~/.codex/config.toml` (ganti `<SITE_URL>` dengan domain ERPNext Anda, misalnya `https://ropi.co.id` — atau pakai command bridge stdio `node /path/to/ropbot-plugin/scripts/ropi-bridge/server.mjs`):
 
 ```toml
 [mcp_servers.ropbot-erp]
-url = "https://ropi.co.id/api/v2/mcp"
+command = "node"
+args = ["/path/to/ropbot-plugin/scripts/ropi-bridge/server.mjs"]
+env = { ROPI_NO_ENTRYPOINTS = "1" }
+# Atau HTTP langsung:
+# url = "https://<SITE_URL>/api/v2/mcp"
 ```
 
-Jalankan `codex mcp login ropbot-erp`. Salin `portable/AGENTS.md` ke root project (atau ke `~/.codex/AGENTS.md`) dan folder `skills/` ke `~/.agents/skills/` agar skill terbaca.
+Salin `portable/AGENTS.md` ke root project (atau ke `~/.codex/AGENTS.md`) dan folder `skills/` ke `~/.agents/skills/` agar skill terbaca.
 
 ### Cursor
 
 Tambahkan di `.cursor/mcp.json` (project) atau `~/.cursor/mcp.json`:
 
 ```json
-{ "mcpServers": { "ropbot-erp": { "url": "https://ropi.co.id/api/v2/mcp" } } }
+{
+  "mcpServers": {
+    "ropbot-erp": {
+      "command": "node",
+      "args": ["/path/to/ropbot-plugin/scripts/ropi-bridge/server.mjs"],
+      "env": { "ROPI_NO_ENTRYPOINTS": "1" }
+    }
+  }
+}
 ```
 
-Login lewat **Settings > MCP**. Salin `portable/AGENTS.md` ke root project; Cursor membacanya sebagai rule.
+Salin `portable/AGENTS.md` ke root project; Cursor membacanya sebagai rule.
 
 ### Gemini CLI
 
@@ -82,7 +113,7 @@ Login lewat **Settings > MCP**. Salin `portable/AGENTS.md` ke root project; Curs
 gemini extensions install https://github.com/<org>/ropbot-plugin
 ```
 
-Lalu `/mcp auth ropbot-erp`.
+Otomatis memakai bridge lokal dan konfigurasi `~/.config/ropi-mcp/config.json` (atau env `ROPI_URL`).
 
 > Hook pemblokir otomatis aktif di Antigravity dan Claude Code. Di Codex, Cursor, dan Gemini CLI, aturan keamanan berasal dari `portable/AGENTS.md` dan prompt persetujuan bawaan harness, jadi biarkan persetujuan tool MCP tetap manual.
 
@@ -101,4 +132,4 @@ python3 scripts/build_ropbot_plugin.py      # generate ulang agents/, claude/age
 python3 scripts/validate_ropbot_plugin.py   # validasi struktur + uji hook
 ```
 
-Ganti situs ERPNext dengan mengubah URL di `mcp_config.json`, `claude/mcp.json`, dan `gemini-extension.json`.
+Untuk pindah situs ERPNext tanpa rebuild: jalankan `node scripts/ropi-bridge/server.mjs login https://domain-baru.com` atau set env `ROPI_URL=https://domain-baru.com`.

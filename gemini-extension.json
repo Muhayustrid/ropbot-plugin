@@ -5,7 +5,13 @@
   "contextFileName": "portable/AGENTS.md",
   "mcpServers": {
     "ropbot-erp": {
-      "httpUrl": "https://ropi.co.id/api/v2/mcp"
+      "command": "node",
+      "args": [
+        "${extensionPath}/scripts/ropi-bridge/server.mjs"
+      ],
+      "env": {
+        "ROPI_NO_ENTRYPOINTS": "1"
+      }
     }
   }
 }

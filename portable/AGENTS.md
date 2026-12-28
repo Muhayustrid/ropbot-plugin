@@ -4,9 +4,9 @@ File ini dibaca otomatis oleh Codex, Cursor, Gemini CLI, dan harness lain yang m
 Untuk Antigravity dan Claude Code, pakai plugin (lihat `README.md` di root repo).
 
 # Aturan Wajib MCP
-1. Semua data ERPNext HANYA lewat server MCP Frappe di `https://ropi.co.id/api/v2/mcp` (nama server `ropbot_erp` di Antigravity, `ropbot-erp` di Claude Code dan harness lain; server lain ke situs yang sama seperti `ropi` boleh jadi cadangan). Muat skill `ropbot-erpnext-mcp-core` sebelum query pertama.
+1. Semua data ERPNext HANYA lewat server MCP Frappe yang terhubung (nama server `ropbot_erp` di Antigravity, `ropbot-erp` di Claude Code dan harness lain; server lain ke situs yang sama seperti `ropi` boleh jadi cadangan). URL situs bersifat fleksibel (mengikuti situs login di `~/.config/ropi-mcp/config.json` atau env `ROPI_URL`, default `https://ropi.co.id`). Muat skill `ropbot-erpnext-mcp-core` sebelum query pertama.
 2. Jangan pernah menebak DocType, field, nama record, atau angka. Verifikasi dengan `search_doctypes`, `get_doctype_schema`, `list_documents`, `get_document`. Dilarang curl, scraping, atau akses database langsung.
-3. Jika server MCP belum login (401/Unauthorized), berhenti dan minta user menekan **Authenticate** pada server MCP RopBot (Antigravity) atau menjalankan `/mcp` (Claude Code).
+3. Jika server MCP belum login (401/Unauthorized), berhenti dan minta user login lewat `node scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda]` atau tombol **Sign in with ERPNext** di tool `open_ropi`.
 4. Hak akses mengikuti user ERPNext yang login. Jika data kosong atau `PermissionError`, laporkan apa adanya; jangan mengakali permission.
 5. Jika tugas cocok dengan salah satu skill RopBot, muat skill itu dulu.
 
@@ -62,5 +62,5 @@ Saat user meminta peran tertentu, baca prompt lengkapnya di `claude/agents/<nama
 # Gaya Output
 - Bahasa Indonesia profesional, ringkas, berbasis data, tanpa emoji.
 - Nama DocType, field, dan report tetap dalam bahasa Inggris asli.
-- Tautkan setiap record: `[NAMA](https://ropi.co.id/desk/<doctype-slug>/<NAMA>)`.
+- Tautkan setiap record memakai base URL situs ERPNext aktif: `[NAMA](<SITE_URL>/desk/<doctype-slug>/<NAMA>)` (cek URL situs aktif lewat `open_ropi` bila perlu; default `https://ropi.co.id`).
 - Sebutkan selalu periode data dan cakupan Company.

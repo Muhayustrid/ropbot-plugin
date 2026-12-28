@@ -13,4 +13,4 @@ description: "Gunakan untuk memantau bahan baku dan SFG frozen dough yang mendek
    - **MERAH_KRITIS (0-3 hari):** Eskalasi ke PPIC/Manufacturing untuk pemakaian segera atau karantina.
    - **KUNING_PERINGATAN (4-7 hari):** Prioritaskan picking FEFO untuk produksi/distribusi minggu ini.
    - **HIJAU_PANTAU (8-14 hari):** Masuk daftar pantau konsumsi.
-3. Sertakan tautan `[BATCH-NO](https://ropi.co.id/desk/batch/BATCH-NO)`, kode item, sisa qty, dan rekomendasi aksi konkret per item.
+3. Sertakan tautan `[BATCH-NO](<SITE_URL>/desk/batch/BATCH-NO)`, kode item, sisa qty, dan rekomendasi aksi konkret per item.

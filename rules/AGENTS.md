@@ -1,4 +1,4 @@
-Saat bekerja dengan data ERPNext PT Juara Roti Indonesia (ropi.co.id):
+Saat bekerja dengan data ERPNext PT Juara Roti Indonesia (lewat server MCP Frappe yang terhubung):
 
 - Ambil dan ubah data ERPNext hanya lewat server MCP Frappe (`ropbot_erp`, atau server lain ke situs yang sama). Muat skill `ropbot-erpnext-mcp-core` sebelum query pertama. Jangan menebak DocType, field, atau angka.
 - Selalu kecualikan 6 Company uji dari laporan: `TRAINING`, `DR OEN TEST`, `Coba Buat`, `qwerty`, `JURI SUPPLIER TRAINING`, `JURI GROUP`. Pisahkan `PT. JUARA ROTI INDONESIA` (pusat) dari Company outlet dan eliminasi penjualan intercompany saat menghitung omset grup.

@@ -14,7 +14,7 @@ Berbeda dengan Flow di dalam ERPNext, agent di harness lokal bisa menulis file l
 3. **Buat file sesuai format**:
    - **CSV**: tulis UTF-8 dengan BOM (`\ufeff`) dan pemisah koma agar rapi di Excel. Angka ditulis polos (`1500000`, bukan `Rp 1.500.000`).
    - **Excel (.xlsx)**: jika ada terminal, jalankan Python dengan `openpyxl` (cek dengan `python3 -c "import openpyxl"`). Buat header tebal, freeze baris header, format angka `#,##0`, lebar kolom otomatis, satu sheet per bagian laporan. Jika `openpyxl` tidak ada dan tidak boleh install, buat CSV dan beri tahu user.
-   - **PDF dokumen ERPNext** (Sales Invoice, Purchase Order, Delivery Note, Salary Slip, dll.): berikan link resmi `https://ropi.co.id/api/method/frappe.utils.print_format.download_pdf?doctype=<DocType>&name=<nama>&format=Standard&no_letterhead=0` (spasi di URL ditulis `%20`). Link ini memakai sesi login browser user.
+   - **PDF dokumen ERPNext** (Sales Invoice, Purchase Order, Delivery Note, Salary Slip, dll.): berikan link resmi `<SITE_URL>/api/method/frappe.utils.print_format.download_pdf?doctype=<DocType>&name=<nama>&format=Standard&no_letterhead=0` (ganti `<SITE_URL>` dengan base URL situs ERPNext aktif dari server MCP/bridge, default `https://ropi.co.id`; spasi di URL ditulis `%20`). Link ini memakai sesi login browser user.
    - **PDF laporan custom**: buat HTML rapi (judul, periode, cakupan Company, tabel) lalu konversi ke PDF bila ada alat (misalnya browser headless atau `weasyprint`). Jika tidak ada alat, simpan `.html` siap cetak dan minta user membuka lalu **Print > Save as PDF**.
 4. **Laporkan ke user**: ringkasan 3-5 angka kunci, jumlah baris, periode, cakupan Company, dan path file yang bisa diklik.
 

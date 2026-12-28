@@ -5,7 +5,7 @@ description: Wajib dimuat sebelum menyentuh data ERPNext ROPI lewat MCP. Berisi 
 
 # ERPNext ROPI lewat MCP (Frappe v16)
 
-Semua data ERPNext WAJIB diambil dan diubah lewat server MCP Frappe di `https://ropi.co.id/api/v2/mcp`. Jangan memakai curl, scraping, akses database, atau menebak angka.
+Semua data ERPNext WAJIB diambil dan diubah lewat server MCP Frappe yang terhubung (`<SITE_URL>/api/v2/mcp`, default `https://ropi.co.id`, fleksibel mengikuti situs aktif di `~/.config/ropi-mcp/config.json` atau env `ROPI_URL`). Jangan memakai curl, scraping, akses database, atau menebak angka.
 
 ## Nama server per harness
 
@@ -37,7 +37,7 @@ Server MCP berjalan sebagai user ERPNext yang login (OAuth). Data yang terlihat 
 
 `delete_document` serta submit/cancel/amend/rename/workflow diblokir oleh hook RopBot dan tidak boleh dicoba.
 
-## Format argumen (sudah diuji di ropi.co.id)
+## Format argumen (sudah diuji di ERPNext v16)
 
 - **filters**: list of list `[["field", "operator", value], ...]`. Operator: `=`, `!=`, `>`, `<`, `>=`, `<=`, `in`, `not in`, `like`, `between`, `is` (`"set"`/`"not set"`). Contoh: `[["docstatus","=",1],["posting_date","between",["2026-12-01","2026-12-23"]]]`.
 - **fields**: list string, misalnya `["name","company","grand_total"]`. Child table field dipanggil lewat `get_document`.
@@ -74,13 +74,13 @@ Jika gagal karena filter wajib, baca `get_doctype_schema("Report")` atau minta u
 
 ## Link record
 
-Tautkan setiap record: `[SINV-JURI-261223002](https://ropi.co.id/desk/sales-invoice/SINV-JURI-261223002)`. Slug = nama DocType huruf kecil, spasi jadi `-`.
+Tautkan setiap record memakai base URL situs ERPNext aktif: `[SINV-JURI-261223002](<SITE_URL>/desk/sales-invoice/SINV-JURI-261223002)` (cek URL situs aktif lewat `open_ropi` bila perlu; default `https://ropi.co.id`). Slug = nama DocType huruf kecil, spasi jadi `-`.
 
 ## Error yang sering muncul
 
 | Gejala | Tindakan |
 |---|---|
-| 401 / Unauthorized / server belum terhubung | Berhenti. Minta user menekan **Authenticate** pada server MCP (Antigravity: Plugins > Installed > RopBot ERPNext; Claude Code: `/mcp`). |
+| 401 / Unauthorized / server belum terhubung | Berhenti. Minta user login lewat `node scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda]` atau tombol **Sign in with ERPNext** di `open_ropi` (atau `/mcp` jika memakai koneksi HTTP manual). |
 | `PermissionError` / hasil kosong padahal seharusnya ada | Laporkan bahwa akun user tidak punya akses ke Company/DocType itu. |
 | `DocType ... not found` | Cari nama yang benar dengan `search_doctypes`. |
 | Field tidak dikenal | Cek `get_doctype_schema` lalu ulangi dengan nama field yang benar. |
