@@ -54,8 +54,8 @@ Atau dari dalam Antigravity: panggil tool `open_ropi` → masukkan **Site URL** 
 ### Antigravity (App, CLI, IDE)
 
 ```bash
-# dari GitHub (setelah repo ini di-push)
-agy plugin install https://github.com/<org>/ropbot-plugin
+# dari GitHub
+agy plugin install https://github.com/Muhayustrid/ropbot-plugin
 # atau dari folder lokal
 agy plugin install /path/to/ropbot-plugin
 agy plugin validate /path/to/ropbot-plugin
@@ -66,7 +66,7 @@ Lalu login ke situs ERPNext tujuan lewat `node ~/.gemini/config/plugins/ropbot/s
 ### Claude Code
 
 ```bash
-claude plugin marketplace add <org>/ropbot-plugin   # jika repo dijadikan marketplace
+claude plugin marketplace add Muhayustrid/ropbot-plugin   # jika repo dijadikan marketplace
 claude plugin install ropbot
 # atau langsung dari folder lokal saat development
 claude --plugin-dir /path/to/ropbot-plugin
@@ -110,7 +110,7 @@ Salin `portable/AGENTS.md` ke root project; Cursor membacanya sebagai rule.
 ### Gemini CLI
 
 ```bash
-gemini extensions install https://github.com/<org>/ropbot-plugin
+gemini extensions install https://github.com/Muhayustrid/ropbot-plugin
 ```
 
 Otomatis memakai bridge lokal dan konfigurasi `~/.config/ropi-mcp/config.json` (atau env `ROPI_URL`).

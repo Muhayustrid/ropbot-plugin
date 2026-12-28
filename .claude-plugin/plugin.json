@@ -5,6 +5,8 @@
   "author": {
     "name": "PT Juara Roti Indonesia (Roti Ropi)"
   },
+  "homepage": "https://github.com/Muhayustrid/ropbot-plugin#readme",
+  "repository": "https://github.com/Muhayustrid/ropbot-plugin",
   "agents": [
     "./claude/agents/ropbot-juri-sales.md",
     "./claude/agents/ropbot-juri-marketing.md",

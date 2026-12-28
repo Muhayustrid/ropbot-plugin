@@ -7,6 +7,8 @@
   "author": {
     "name": "PT Juara Roti Indonesia (Roti Ropi)"
   },
+  "homepage": "https://github.com/Muhayustrid/ropbot-plugin#readme",
+  "repository": "https://github.com/Muhayustrid/ropbot-plugin",
   "suggestedPrompts": [
     "Ringkas omset POSNext semua outlet kemarin, pisahkan Shift 1 dan Shift 2, lalu export ke Excel",
     "Cek batch bahan baku dan SFG di gudang PT. JUARA ROTI INDONESIA yang expired dalam 7 hari",
