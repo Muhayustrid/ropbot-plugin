@@ -42,5 +42,5 @@
   "skills": "./skills/",
   "hooks": "./claude/hooks.json",
   "mcpServers": "./claude/mcp.json",
-  "license": "LicenseRef-Proprietary"
+  "license": "MIT"
 }
