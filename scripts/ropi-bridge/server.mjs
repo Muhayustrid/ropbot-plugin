@@ -17090,7 +17090,7 @@ var StdioServerTransport = class {
 };
 
 // src/server/auth.ts
-import { readFileSync, writeFileSync, mkdirSync, chmodSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, chmodSync, existsSync, renameSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 var DEFAULT_ROPI_URL = "https://ropi.co.id";
@@ -17185,10 +17185,28 @@ function writeStoredConfig(configPath, config2) {
   const cleaned = Object.fromEntries(
     Object.entries(config2).filter(([, value]) => value !== void 0)
   );
-  writeFileSync(configPath, JSON.stringify(cleaned, null, 2) + "\n", {
-    encoding: "utf8",
-    mode: 384
-  });
+  const serialized = JSON.stringify(cleaned, null, 2) + "\n";
+  const tmpPath = `${configPath}.tmp.${process.pid}.${Date.now()}`;
+  try {
+    writeFileSync(tmpPath, serialized, {
+      encoding: "utf8",
+      mode: 384
+    });
+    try {
+      chmodSync(tmpPath, 384);
+    } catch {
+    }
+    renameSync(tmpPath, configPath);
+  } catch {
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+    }
+    writeFileSync(configPath, serialized, {
+      encoding: "utf8",
+      mode: 384
+    });
+  }
   try {
     chmodSync(configPath, 384);
   } catch {
@@ -17338,9 +17356,9 @@ async function discoverOAuthMetadata(rawSiteUrl) {
     scopes
   };
 }
-async function ensureOAuthClient(metadata, redirectUri, configPath, siteUrl) {
+async function ensureOAuthClient(metadata, redirectUri, configPath, siteUrl, forceRegister = false) {
   const existing = readStoredConfig(configPath);
-  if (existing?.oauth?.clientId && existing.oauth.redirectUri === redirectUri && (!existing.url || normalizeSiteUrl(existing.url).siteUrl === siteUrl)) {
+  if (!forceRegister && existing?.oauth?.clientId && existing.oauth.redirectUri === redirectUri && (!existing.url || normalizeSiteUrl(existing.url).siteUrl === siteUrl)) {
     return existing.oauth.clientId;
   }
   if (!metadata.registrationEndpoint) {
@@ -17371,6 +17389,18 @@ async function ensureOAuthClient(metadata, redirectUri, configPath, siteUrl) {
     throw new Error("OAuth registration response did not include client_id.");
   }
   return data.client_id;
+}
+function clearStaleOAuthClient(configPath = getDefaultConfigPath()) {
+  const current = readStoredConfig(configPath);
+  if (!current?.oauth?.clientId) return;
+  writeStoredConfig(configPath, {
+    ...current,
+    oauth: {
+      ...current.oauth,
+      clientId: void 0,
+      redirectUri: void 0
+    }
+  });
 }
 async function tokenRequest(tokenEndpoint, body) {
   const res = await fetch(tokenEndpoint, {
@@ -17475,10 +17505,15 @@ function openSystemBrowser(url) {
     if (process.platform === "darwin") {
       cmd = "open";
     } else if (process.platform === "win32") {
-      cmd = "cmd";
-      args = ["/c", "start", "", url];
+      cmd = "rundll32.exe";
+      args = ["url.dll,FileProtocolHandler", url];
+    } else if (process.platform === "linux" && (process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP)) {
+      cmd = "rundll32.exe";
+      args = ["url.dll,FileProtocolHandler", url];
     }
     const child = spawn(cmd, args, { detached: true, stdio: "ignore" });
+    child.on("error", () => {
+    });
     child.unref();
     return true;
   } catch {
@@ -17493,7 +17528,7 @@ async function startOAuthLogin(options) {
   const redirectUri = `http://127.0.0.1:${port}/callback`;
   let clientId;
   try {
-    clientId = await ensureOAuthClient(metadata, redirectUri, configPath, siteUrl);
+    clientId = await ensureOAuthClient(metadata, redirectUri, configPath, siteUrl, Boolean(options?.forceRegister));
   } catch (err) {
     server.close();
     throw err;
@@ -17510,20 +17545,26 @@ async function startOAuthLogin(options) {
     codeChallenge: pkce.challenge
   });
   let closed = false;
+  let closePromise = null;
   const closeServer = () => {
-    if (!closed) {
+    if (!closePromise) {
       closed = true;
-      try {
-        server.close();
-      } catch {
-      }
+      closePromise = new Promise((resolve) => {
+        try {
+          server.close(() => resolve());
+        } catch {
+          resolve();
+        }
+      });
     }
+    return closePromise;
   };
   const session = {
     siteUrl,
     authUrl,
     redirectUri,
     state,
+    browserOpened: false,
     status: "waiting",
     done: Promise.resolve({ ok: false, siteUrl }),
     cancel: () => {
@@ -17531,23 +17572,27 @@ async function startOAuthLogin(options) {
         session.status = "cancelled";
         session.error = "Login cancelled.";
       }
-      closeServer();
+      return closeServer();
     }
   };
   session.done = new Promise((resolve) => {
+    const finish = (result) => {
+      Promise.resolve(options?.onComplete?.(result)).catch(() => {
+      }).finally(() => resolve(result));
+    };
     const timer = setTimeout(() => {
       if (session.status === "waiting") {
         session.status = "expired";
         session.error = "Login timed out after 3 minutes. Please try again.";
         closeServer();
-        resolve({ ok: false, error: session.error, siteUrl });
+        finish({ ok: false, error: session.error, siteUrl });
       }
     }, LOGIN_TIMEOUT_MS);
     timer.unref?.();
     server.on("close", () => {
       clearTimeout(timer);
       if (session.status === "cancelled") {
-        resolve({ ok: false, error: session.error, siteUrl });
+        finish({ ok: false, error: session.error, siteUrl });
       }
     });
     server.on("request", async (req, res) => {
@@ -17563,10 +17608,13 @@ async function startOAuthLogin(options) {
       if (oauthErr) {
         session.status = "failed";
         session.error = reqUrl.searchParams.get("error_description") || oauthErr;
+        if (/invalid_client|unauthorized_client|invalid_redirect_uri/i.test(session.error)) {
+          clearStaleOAuthClient(configPath);
+        }
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
         res.end(callbackHtml("Login cancelled", `ERPNext returned: ${session.error}`, false));
         closeServer();
-        resolve({ ok: false, error: session.error, siteUrl });
+        finish({ ok: false, error: session.error, siteUrl });
         return;
       }
       if (!code || returnedState !== state) {
@@ -17575,7 +17623,7 @@ async function startOAuthLogin(options) {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
         res.end(callbackHtml("Login failed", session.error, false));
         closeServer();
-        resolve({ ok: false, error: session.error, siteUrl });
+        finish({ ok: false, error: session.error, siteUrl });
         return;
       }
       session.status = "exchanging";
@@ -17611,19 +17659,22 @@ async function startOAuthLogin(options) {
           )
         );
         closeServer();
-        resolve({ ok: true, siteUrl });
+        finish({ ok: true, siteUrl });
       } catch (err) {
         session.status = "failed";
         session.error = err instanceof Error ? err.message : String(err);
+        if (/invalid_client|unauthorized_client|invalid_redirect_uri/i.test(session.error)) {
+          clearStaleOAuthClient(configPath);
+        }
         res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
         res.end(callbackHtml("Token exchange failed", session.error, false));
         closeServer();
-        resolve({ ok: false, error: session.error, siteUrl });
+        finish({ ok: false, error: session.error, siteUrl });
       }
     });
   });
   if (options?.openBrowser) {
-    openSystemBrowser(authUrl);
+    session.browserOpened = openSystemBrowser(authUrl);
   }
   return session;
 }
@@ -17679,6 +17730,7 @@ var RopiUpstreamClient = class {
   serverInfo = null;
   cachedTools = null;
   lastAuthFingerprint = "";
+  refreshInFlight = null;
   getAuth() {
     return resolveAuth(this.extraDataDir);
   }
@@ -17691,15 +17743,45 @@ var RopiUpstreamClient = class {
       this.lastAuthFingerprint = fingerprint;
     }
   }
+  async refreshOrReloadAuth(previousAuth) {
+    if (this.refreshInFlight) {
+      await this.refreshInFlight;
+      const latest = this.getAuth();
+      this.resetIfAuthChanged(latest);
+      return latest;
+    }
+    this.refreshInFlight = (async () => {
+      const diskAuth = this.getAuth();
+      if (diskAuth.source === "oauth" && diskAuth.authorization && diskAuth.authorization !== previousAuth.authorization && (!diskAuth.oauth?.expiresAt || diskAuth.oauth.expiresAt - Date.now() > 3e4)) {
+        this.resetIfAuthChanged(diskAuth);
+        return diskAuth;
+      }
+      const target = diskAuth.source === "oauth" && diskAuth.oauth?.refreshToken ? diskAuth : previousAuth;
+      if (target.source === "oauth" && target.oauth?.refreshToken) {
+        try {
+          await refreshOAuthToken(target.siteUrl, target.oauth, target.configPath);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error("[ropi-mcp-app] OAuth refresh failed:", msg);
+          if (/invalid_client|unauthorized_client/i.test(msg)) {
+            clearStaleOAuthClient(target.configPath);
+          }
+          throw err;
+        }
+      }
+      const refreshed = this.getAuth();
+      this.resetIfAuthChanged(refreshed);
+      return refreshed;
+    })().finally(() => {
+      this.refreshInFlight = null;
+    });
+    return await this.refreshInFlight;
+  }
   async ensureFreshAuth(auth) {
     if (auth.source === "oauth" && auth.oauth?.refreshToken && auth.oauth.expiresAt && auth.oauth.expiresAt - Date.now() < 6e4) {
       try {
-        await refreshOAuthToken(auth.siteUrl, auth.oauth, auth.configPath);
-        const refreshed = this.getAuth();
-        this.resetIfAuthChanged(refreshed);
-        return refreshed;
-      } catch (err) {
-        console.error("[ropi-mcp-app] OAuth refresh failed:", err instanceof Error ? err.message : err);
+        return await this.refreshOrReloadAuth(auth);
+      } catch {
       }
     }
     return auth;
@@ -17707,7 +17789,7 @@ var RopiUpstreamClient = class {
   async rpc(initialAuth, method, params = {}, allowRefresh = true) {
     const auth = allowRefresh ? await this.ensureFreshAuth(initialAuth) : initialAuth;
     if (!auth.authorization) {
-      throw new UpstreamMcpError("No credentials configured.", 401);
+      throw new UpstreamMcpError("Not signed in yet. Call the `ropi_login` tool to sign in via browser.", 401);
     }
     const headers = {
       "Content-Type": "application/json",
@@ -17736,16 +17818,16 @@ var RopiUpstreamClient = class {
     const contentType = res.headers.get("content-type") || "";
     if ((res.status === 401 || res.status === 403) && allowRefresh && auth.source === "oauth" && auth.oauth?.refreshToken) {
       try {
-        await refreshOAuthToken(auth.siteUrl, auth.oauth, auth.configPath);
-        const refreshed = this.getAuth();
-        this.resetIfAuthChanged(refreshed);
-        return await this.rpc(refreshed, method, params, false);
+        const refreshed = await this.refreshOrReloadAuth(auth);
+        if (refreshed.authorization) {
+          return await this.rpc(refreshed, method, params, false);
+        }
       } catch {
       }
     }
     if (res.status === 401 || res.status === 403) {
       throw new UpstreamMcpError(
-        auth.source === "oauth" ? `OAuth session rejected (HTTP ${res.status}). Click "Sign in with ERPNext" to log in again.` : `Upstream returned HTTP ${res.status} (${res.statusText || "Unauthorized"}). Verify your Frappe credentials or sign in via browser.`,
+        auth.source === "oauth" ? `OAuth session rejected (HTTP ${res.status}). Call the \`ropi_login\` tool (or click "Sign in with ERPNext" in \`open_ropi\`) to log in again.` : `Upstream returned HTTP ${res.status} (${res.statusText || "Unauthorized"}). Call \`ropi_login\` or verify your Frappe credentials.`,
         res.status
       );
     }
@@ -17829,7 +17911,7 @@ var RopiUpstreamClient = class {
         ok: false,
         state: "unconfigured",
         toolCount: 0,
-        error: 'Not signed in yet. Click "Sign in with ERPNext" (no API key needed) or run `node scripts/install.mjs`.'
+        error: 'Not signed in yet. Call the `ropi_login` tool, click "Sign in with ERPNext" in `open_ropi`, or run `node scripts/setup.mjs --login`.'
       };
     }
     try {
@@ -17916,6 +17998,57 @@ function toRecord(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 var APP_TOOLS = [
+  {
+    name: "ropi_login",
+    title: "Sign in to ERPNext (OAuth)",
+    description: "Sign in to Frappe/ERPNext via browser OAuth 2.0 + PKCE (no API key needed). Opens the system browser automatically, waits for completion, saves credentials to ~/.config/ropi-mcp/config.json (shared across all AI harnesses on this computer), and refreshes ERPNext MCP tools automatically. Call this tool whenever ERPNext is not authenticated or the user wants to switch sites/accounts.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        siteUrl: {
+          type: "string",
+          description: "Optional ERPNext base URL (e.g. https://ropi.co.id or staging URL). Defaults to the saved site URL or https://ropi.co.id."
+        },
+        force: {
+          type: "boolean",
+          description: "Set true to force re-login or switch ERPNext account even if already connected."
+        },
+        openBrowser: {
+          type: "boolean",
+          description: "Automatically open the login URL in the system browser (default true)."
+        },
+        waitSeconds: {
+          type: "integer",
+          minimum: 0,
+          maximum: 180,
+          description: "Seconds to wait for the browser callback before returning the auth URL (default 120; set 0 to return authUrl immediately)."
+        }
+      }
+    }
+  },
+  {
+    name: "ropi_auth_status",
+    title: "ERPNext Auth Status",
+    description: "Check active ERPNext site URL, signed-in user, auth method, config path, and number of ready ERPNext MCP tools. Also syncs tools automatically if login was completed in another terminal or harness.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        force: { type: "boolean", description: "Re-verify upstream connection (default true)." }
+      }
+    }
+  },
+  {
+    name: "ropi_logout",
+    title: "Sign out from ERPNext",
+    description: "Revoke and clear the local OAuth ERPNext session in ~/.config/ropi-mcp/config.json.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {}
+    }
+  },
   {
     name: "open_ropi",
     title: "ROPI ERPNext",
@@ -18031,10 +18164,16 @@ var APP_TOOLS = [
 var APP_TOOL_NAMES = new Set(APP_TOOLS.map((t) => t.name));
 async function runCliSubcommand() {
   const cmd = process.argv[2];
+  const rest = process.argv.slice(3);
   if (cmd === "login") {
-    const siteUrl = process.argv[3] || process.env.ROPI_URL || "https://ropi.co.id";
+    const flags = new Set(rest.filter((a) => a.startsWith("-")));
+    const positional = rest.filter((a) => !a.startsWith("-"));
+    const existing = resolveAuth();
+    const siteUrl = positional[0] || process.env.ROPI_URL || process.env.ROPI_SITE_URL || existing.siteUrl || "https://ropi.co.id";
+    const openBrowser = !flags.has("--no-browser");
+    const forceRegister = flags.has("--force") || flags.has("--force-register");
     console.error(`[ropi-mcp-app] Starting browser login for ${siteUrl}...`);
-    const session = await startOAuthLogin({ siteUrl, openBrowser: true });
+    const session = await startOAuthLogin({ siteUrl, openBrowser, forceRegister });
     console.error(`[ropi-mcp-app] If your browser did not open, visit:
 ${session.authUrl}
 `);
@@ -18043,13 +18182,31 @@ ${session.authUrl}
       console.error(`[ropi-mcp-app] Login failed: ${result.error}`);
       process.exit(1);
     }
-    console.error(`[ropi-mcp-app] Connected to ${result.siteUrl}! You can now use ROPI in any MCP harness.`);
+    const client = new RopiUpstreamClient();
+    const status = await client.getStatus(true);
+    const who = status.serverInfo?.connectedUser ? ` as ${status.serverInfo.connectedUser}` : "";
+    console.error(`[ropi-mcp-app] Connected to ${result.siteUrl}${who}! Credentials saved to ${status.configPath} (shared by all harnesses).`);
     return true;
   }
   if (cmd === "logout") {
     await revokeAndClearOAuth();
     console.error("[ropi-mcp-app] Signed out and cleared local OAuth session.");
     return true;
+  }
+  if (cmd === "status") {
+    const asJson = rest.includes("--json");
+    const client = new RopiUpstreamClient();
+    const status = await client.getStatus(true);
+    if (asJson) {
+      process.stdout.write(JSON.stringify(status, null, 2) + "\n");
+    } else if (status.ok) {
+      console.log(`Connected: ${status.siteUrl} (${status.serverInfo?.connectedUser || "authenticated"}, ${status.toolCount} tools, source=${status.authSource})`);
+      console.log(`Config: ${status.configPath}`);
+    } else {
+      console.log(`Not connected (${status.state}): ${status.error || "Unknown error"}`);
+      console.log(`Site: ${status.siteUrl} | Config: ${status.configPath}`);
+    }
+    process.exit(status.ok ? 0 : 1);
   }
   return false;
 }
@@ -18058,15 +18215,43 @@ async function main() {
   const dataDir = parseDataDirArg();
   const upstream = new RopiUpstreamClient(dataDir);
   let pendingOAuth = null;
+  let lastPublishedToolKey = "";
   const server = new Server(
-    { name: "ropi-mcp-app", version: "1.0.0" },
+    { name: "ropi-mcp-app", version: "1.1.0" },
     {
       capabilities: {
-        tools: {},
+        tools: { listChanged: true },
         resources: {}
       }
     }
   );
+  const cancelPendingOAuth = async () => {
+    if (!pendingOAuth) return;
+    const prev = pendingOAuth;
+    pendingOAuth = null;
+    try {
+      await prev.cancel();
+    } catch {
+    }
+  };
+  const notifyToolsChanged = async (force = false) => {
+    try {
+      const tools = await upstream.listTools(force);
+      const key = tools.map((t) => t.name).sort().join(",");
+      if (force || key !== lastPublishedToolKey) {
+        lastPublishedToolKey = key;
+        await server.sendToolListChanged();
+      }
+    } catch {
+      if (force && lastPublishedToolKey !== "") {
+        lastPublishedToolKey = "";
+        try {
+          await server.sendToolListChanged();
+        } catch {
+        }
+      }
+    }
+  };
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
     resources: [
       {
@@ -18106,6 +18291,7 @@ async function main() {
         description: t.description ?? "",
         inputSchema: t.inputSchema ?? { type: "object", properties: {} }
       }));
+      lastPublishedToolKey = upstreamTools.map((t) => t.name).sort().join(",");
     } catch (err) {
       console.error("[ropi-mcp-app] Could not list upstream tools:", err instanceof Error ? err.message : err);
     }
@@ -18117,8 +18303,95 @@ async function main() {
     const { name, arguments: rawArgs } = request.params;
     const args = toRecord(rawArgs);
     try {
+      if (name === "ropi_login") {
+        const auth = upstream.getAuth();
+        const targetUrl = typeof args.siteUrl === "string" && args.siteUrl.trim() ? normalizeSiteUrl(args.siteUrl.trim()).siteUrl : auth.siteUrl;
+        const force = Boolean(args.force);
+        const openBrowser = args.openBrowser !== false;
+        const waitSeconds = typeof args.waitSeconds === "number" ? Math.min(Math.max(0, args.waitSeconds), 180) : 120;
+        if (!force && auth.authorization && auth.siteUrl === targetUrl) {
+          const currentStatus = await upstream.getStatus(true);
+          if (currentStatus.ok) {
+            await notifyToolsChanged(false);
+            return jsonToolResult(
+              `Already connected to ${currentStatus.siteUrl} as ${currentStatus.serverInfo?.connectedUser || "authenticated user"} (${currentStatus.toolCount} ERPNext tools ready). Pass force=true to switch account.`,
+              { status: "already_connected", connection: currentStatus }
+            );
+          }
+        }
+        await cancelPendingOAuth();
+        const session = await startOAuthLogin({
+          siteUrl: targetUrl,
+          configPath: auth.configPath,
+          openBrowser,
+          forceRegister: force,
+          onComplete: async (result) => {
+            if (result.ok) {
+              if (pendingOAuth === session) pendingOAuth = null;
+              await notifyToolsChanged(true);
+            }
+          }
+        });
+        pendingOAuth = session;
+        if (waitSeconds === 0) {
+          return jsonToolResult(
+            `Browser login started for ${session.siteUrl}. ${session.browserOpened ? "System browser opened." : "Open this URL in your browser:"}\n${session.authUrl}\nAfter approving in the browser, call \`ropi_auth_status\` or retry your ERPNext query.`,
+            { status: "waiting", siteUrl: session.siteUrl, authUrl: session.authUrl, browserOpened: session.browserOpened }
+          );
+        }
+        const waitResult = await Promise.race([
+          session.done.then((result) => ({ kind: "done", result })),
+          new Promise((resolve) => {
+            const t = setTimeout(() => resolve({ kind: "timeout" }), waitSeconds * 1e3);
+            t.unref?.();
+          })
+        ]);
+        if (waitResult.kind === "done") {
+          if (pendingOAuth === session) pendingOAuth = null;
+          if (waitResult.result.ok) {
+            const conn = await upstream.getStatus(true);
+            await notifyToolsChanged(true);
+            return jsonToolResult(
+              `Connected to ${conn.siteUrl} as ${conn.serverInfo?.connectedUser || "authenticated user"}! ${conn.toolCount} ERPNext tools are now ready (credentials saved to ${conn.configPath} for all harnesses).`,
+              { status: "succeeded", connection: conn }
+            );
+          }
+          return jsonToolResult(
+            `OAuth login failed for ${session.siteUrl}: ${waitResult.result.error || "Unknown error"}`,
+            { status: "failed", siteUrl: session.siteUrl, error: waitResult.result.error },
+            true
+          );
+        }
+        return jsonToolResult(
+          `Still waiting for browser approval for ${session.siteUrl}. Open this URL to finish signing in (link stays valid until 3 minutes total):\n${session.authUrl}\nOnce you click Allow in the browser, call \`ropi_auth_status\` or continue your ERPNext request.`,
+          { status: "waiting", siteUrl: session.siteUrl, authUrl: session.authUrl, browserOpened: session.browserOpened }
+        );
+      }
+      if (name === "ropi_auth_status") {
+        const force = args.force !== false;
+        const status = await upstream.getStatus(force);
+        if (status.ok) {
+          await notifyToolsChanged(false);
+        }
+        return jsonToolResult(
+          status.ok ? `Connected to ${status.siteUrl} as ${status.serverInfo?.connectedUser || "authenticated user"} (${status.toolCount} ERPNext tools ready, auth=${status.authSource}, config=${status.configPath}).` : `Not connected (${status.state}) to ${status.siteUrl}: ${status.error || "Call ropi_login to sign in."}`,
+          { status },
+          false
+        );
+      }
+      if (name === "ropi_logout") {
+        await cancelPendingOAuth();
+        const auth = upstream.getAuth();
+        await revokeAndClearOAuth(auth.configPath);
+        const conn = await upstream.getStatus(true);
+        await notifyToolsChanged(true);
+        return jsonToolResult("Signed out from ROPI ERPNext and cleared local OAuth session.", { status: conn });
+      }
       if (name === "open_ropi") {
         const status = await upstream.getStatus(false);
+        if (status.ok) {
+          await notifyToolsChanged(false);
+        }
         const initialTab = typeof args.tab === "string" ? args.tab : status.ok ? "explorer" : "connection";
         const summary = status.ok ? `ROPI ERPNext connected (${status.siteUrl}) as ${status.serverInfo?.connectedUser || "authenticated user"}. ${status.toolCount} tools ready.` : `ROPI ERPNext status: ${status.state}. ${status.error || ""}`.trim();
         return jsonToolResult(summary, {
@@ -18220,14 +18493,20 @@ async function main() {
         );
       }
       if (name === "ropi_app_oauth_start") {
-        pendingOAuth?.cancel();
+        await cancelPendingOAuth();
         const auth = upstream.getAuth();
         const targetUrl = typeof args.siteUrl === "string" && args.siteUrl.trim() ? args.siteUrl.trim() : auth.siteUrl;
-        pendingOAuth = await startOAuthLogin({
+        const session = await startOAuthLogin({
           siteUrl: targetUrl,
           configPath: auth.configPath,
-          openBrowser: false
+          openBrowser: false,
+          onComplete: async (result) => {
+            if (result.ok) {
+              await notifyToolsChanged(true);
+            }
+          }
         });
+        pendingOAuth = session;
         return jsonToolResult("Browser login session started.", {
           status: pendingOAuth.status,
           authUrl: pendingOAuth.authUrl,
@@ -18242,6 +18521,7 @@ async function main() {
         if (st === "succeeded") {
           pendingOAuth = null;
           const conn = await upstream.getStatus(true);
+          await notifyToolsChanged(true);
           return jsonToolResult("OAuth login complete.", { status: "succeeded", connection: conn });
         }
         const err = pendingOAuth.error;
@@ -18251,11 +18531,11 @@ async function main() {
         return jsonToolResult(`OAuth status: ${st}`, { status: st, error: err });
       }
       if (name === "ropi_app_oauth_logout") {
-        pendingOAuth?.cancel();
-        pendingOAuth = null;
+        await cancelPendingOAuth();
         const auth = upstream.getAuth();
         await revokeAndClearOAuth(auth.configPath);
         const conn = await upstream.getStatus(true);
+        await notifyToolsChanged(true);
         return jsonToolResult("Signed out from ROPI ERPNext.", { status: conn });
       }
       const res = await upstream.callTool(name, args);

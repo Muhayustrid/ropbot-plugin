@@ -21,6 +21,7 @@
 | `portable/AGENTS.md` | Codex, Cursor, Gemini CLI, dan lainnya | Aturan MCP, konteks perusahaan, daftar peran |
 | `gemini-extension.json` | Gemini CLI | Extension manifest + MCP |
 | `scripts/erp_write_guard.mjs` | Antigravity + Claude Code | Hook PreToolUse (butuh Node.js) |
+| `scripts/setup.mjs` | Semua harness (macOS/Windows/Linux) | Installer 1 perintah + shared OAuth login untuk komputer/harness baru |
 
 ## Login ke ERPNext & Mengganti URL Situs (Fleksibel, Tanpa API Key)
 
@@ -31,25 +32,43 @@ Server MCP Frappe v16 mendukung OAuth MCP (PKCE + Dynamic Client Registration). 
 2. Field `"url"` yang tersimpan saat login di `~/.config/ropi-mcp/config.json` (dibagikan bersama plugin `ropi-mcp-app`).
 3. Default `https://ropi.co.id` jika belum ada konfigurasi.
 
-### Cara Login atau Pindah Situs ERPNext
+### Cara Login atau Pindah Situs ERPNext (Zero Friction)
 
-```bash
-# Login ke default (https://ropi.co.id)
-node scripts/ropi-bridge/server.mjs login
+1. **Langsung dari chat di harness mana pun (paling mudah):** cukup ketik *"login ERPNext"* (atau minta agent memanggil tool `ropi_login`). Browser akan terbuka otomatis, klik **Allow**, dan seluruh tool ERPNext langsung aktif tanpa restart MCP.
+2. **Satu perintah untuk komputer baru atau harness baru:**
+   ```bash
+   # Auto-detect Antigravity / Claude Code / Codex / Cursor / Gemini CLI + login OAuth 1x
+   node scripts/setup.mjs
 
-# Login ke situs ERPNext lain (staging, Frappe Cloud, atau domain lain)
-node scripts/ropi-bridge/server.mjs login https://ropierpnext.frappe.cloud
-node scripts/ropi-bridge/server.mjs login https://erp.domain-anda.com
-
-# Logout / ganti akun
-node scripts/ropi-bridge/server.mjs logout
-```
-
-Atau dari dalam Antigravity: panggil tool `open_ropi` → masukkan **Site URL** tujuan → klik **Sign in with ERPNext**.
+   # Atau hanya login / pindah situs / cek status / logout
+   node scripts/setup.mjs --login https://staging.ropi.co.id
+   node scripts/setup.mjs --status
+   node scripts/setup.mjs --logout
+   ```
+   Login **1x** otomatis tersimpan di `~/.config/ropi-mcp/config.json` (`0600`) dan langsung dipakai bersama oleh **semua harness** di komputer tersebut.
+3. **CLI bridge langsung (opsional):**
+   ```bash
+   node scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda.com]
+   node scripts/ropi-bridge/server.mjs status
+   node scripts/ropi-bridge/server.mjs logout
+   ```
+4. **UI Antigravity (opsional):** panggil tool `open_ropi` → tab **Connection** → klik **Sign in with ERPNext**.
 
 > **Kenapa memakai bridge lokal (`scripts/ropi-bridge/server.mjs`)?** Remote HTTP OAuth bawaan beberapa harness gagal di Frappe (`invalid_scope` saat DCR tidak mengirim `scope: "mcp"`, dan `Mismatching redirect URI` jika `OAuth Client` manual memiliki 2 baris `Redirect URIs` dipisah newline). Bridge ini menjalankan **OAuth 2.0 + PKCE + DCR** otomatis dengan `scope: "mcp"` dan 1 loopback redirect (`http://127.0.0.1:43821/callback`), menyimpan token + auto-refresh + URL situs lokal di `~/.config/ropi-mcp/config.json` (`0600`), tanpa perlu `OAuth Client` manual di ERPNext.
 
 ## Instalasi
+
+### Cara Cepat (1 Perintah untuk Semua Harness)
+
+Clone repo ini lalu jalankan:
+
+```bash
+git clone https://github.com/Muhayustrid/ropbot-plugin.git
+cd ropbot-plugin
+node scripts/setup.mjs
+```
+
+Skrip `scripts/setup.mjs` otomatis mendeteksi harness yang terpasang (`Antigravity`, `Claude Code`, `Codex`, `Cursor`, `Gemini CLI`), menuliskan konfigurasi MCP bridge, menyinkronkan skill, lalu menjalankan **1x browser OAuth login** yang berlaku untuk seluruh harness. Tambahkan `--harness codex,cursor` untuk memilih harness tertentu, atau `--dry-run` untuk melihat pratinjau dulu.
 
 ### Antigravity (App, CLI, IDE)
 
@@ -61,7 +80,7 @@ agy plugin install /path/to/ropbot-plugin
 agy plugin validate /path/to/ropbot-plugin
 ```
 
-Lalu login ke situs ERPNext tujuan lewat `node ~/.gemini/config/plugins/ropbot/scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda]` (atau lewat tool `open_ropi`). Pilih agent di daftar agent App, atau dari terminal: `agy --agent ropbot-outlet`.
+Setelah terpasang, cukup buka chat dan ketik **"login ERPNext"** (agent memanggil tool `ropi_login`) atau jalankan `node ~/.gemini/config/plugins/ropbot/scripts/setup.mjs --login`. Pilih agent di daftar agent App, atau dari terminal: `agy --agent ropbot-outlet`.
 
 ### Claude Code
 

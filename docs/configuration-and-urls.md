@@ -20,34 +20,49 @@ Bridge MCP lokal (`scripts/ropi-bridge/server.mjs`, dipakai bersama oleh Antigra
 
 Setiap anggota tim login menggunakan akun ERPNext masing-masing. Hak akses data (Company, DocType, read/write) otomatis mengikuti Role dan User Permission akun tersebut di ERPNext.
 
-### Via Terminal (CLI)
+### Opsi A: Langsung dari Chat (Semua Harness — Paling Mudah)
 
-Jalankan dari folder repo `ropbot-plugin` (atau dari folder instalasi `~/.gemini/config/plugins/ropbot`):
+Di Antigravity, Claude Code, Codex, Cursor, atau Gemini CLI, cukup ketik **"login ERPNext"** (atau *"login ke https://staging.ropi.co.id"*):
+1. Agent memanggil tool MCP `ropi_login`.
+2. Browser sistem terbuka otomatis (macOS, Windows, Linux/WSL) ke halaman login/persetujuan ERPNext.
+3. Klik **Allow** — token disimpan secara atomic ke `~/.config/ropi-mcp/config.json` (`0600`) dan daftar tool ERPNext langsung disegarkan otomatis lewat `notifications/tools/list_changed` tanpa perlu restart MCP.
+
+Tool auth lain yang tersedia di semua harness:
+- `ropi_auth_status` — cek situs aktif, akun ERPNext yang sedang login, dan sinkronkan tool bila login dilakukan dari terminal/harness lain.
+- `ropi_logout` — revoke & hapus sesi OAuth lokal.
+
+### Opsi B: Satu Perintah Setup & Login (`scripts/setup.mjs`)
+
+Untuk memasang di komputer baru atau menambahkan harness lain (Antigravity, Claude Code, Codex, Cursor, Gemini CLI):
 
 ```bash
-# Login ke situs default (https://ropi.co.id)
-node scripts/ropi-bridge/server.mjs login
+# Auto-detect semua harness terpasang + 1x browser OAuth login
+node scripts/setup.mjs
 
-# Login ke situs ERPNext lain (staging / Frappe Cloud / domain khusus)
-node scripts/ropi-bridge/server.mjs login https://ropierpnext.frappe.cloud
-node scripts/ropi-bridge/server.mjs login https://erp.domain-anda.com
+# Hanya login OAuth / pindah situs / cek status / logout
+node scripts/setup.mjs --login
+node scripts/setup.mjs --login https://staging.ropi.co.id --force-login
+node scripts/setup.mjs --status
+node scripts/setup.mjs --logout
+```
 
-# Logout dan hapus sesi OAuth lokal
+Login **1x** otomatis dipakai bersama oleh seluruh harness di komputer tersebut. Saat token habis, bridge membaca ulang `config.json` dari disk sebelum refresh sehingga penggunaan multi-harness secara bersamaan tidak memicu konflik `refresh_token`.
+
+### Opsi C: CLI Bridge Langsung atau UI Antigravity (`open_ropi`)
+
+```bash
+node scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda.com] [--force] [--no-browser]
+node scripts/ropi-bridge/server.mjs status [--json]
 node scripts/ropi-bridge/server.mjs logout
 ```
 
+Atau di Antigravity Desktop: panggil tool `open_ropi` → tab `connection` → masukkan **Site URL** → klik **Sign in with ERPNext**.
+
 Yang dilakukan bridge secara otomatis:
 1. Menemukan metadata OAuth dari `<SITE_URL>/.well-known/oauth-protected-resource` dan `/.well-known/oauth-authorization-server`.
-2. Mendaftarkan public OAuth client via RFC 7591 (Dynamic Client Registration) dengan `scope: "mcp"` dan callback loopback tunggal (`http://127.0.0.1:43821/callback`) — menghindari error `invalid_scope` dan `Mismatching redirect URI` di Frappe.
-3. Membuka browser agar user login & menyetujui akses.
-4. Menyimpan `url`, token OAuth, dan refresh token (auto-refresh otomatis) ke `~/.config/ropi-mcp/config.json`.
-
-### Via UI Antigravity (`open_ropi`)
-
-Di dalam chat Antigravity:
-1. Minta agent memanggil tool `open_ropi` (tab `connection`).
-2. Masukkan **Site URL** tujuan (misalnya `https://staging.ropi.co.id`).
-3. Klik **Sign in with ERPNext** dan selesaikan login di browser.
+2. Mendaftarkan public OAuth client via RFC 7591 (Dynamic Client Registration) dengan `scope: "mcp"` dan callback loopback tunggal (`http://127.0.0.1:43821/callback`, fallback port acak bila terpakai) — serta otomatis mendaftar ulang bila `client_id` lama menjadi invalid.
+3. Membuka browser lintas OS (aman dari pemotongan karakter `&` di Windows) agar user login & menyetujui akses.
+4. Menyimpan `url`, token OAuth, dan refresh token (auto-refresh otomatis + atomic write) ke `~/.config/ropi-mcp/config.json`.
 
 ---
 

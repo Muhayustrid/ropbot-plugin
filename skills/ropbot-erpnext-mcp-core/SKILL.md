@@ -17,9 +17,17 @@ Semua data ERPNext WAJIB diambil dan diubah lewat server MCP Frappe yang terhubu
 
 Jika server di atas tidak ada tetapi ada server lain ke situs yang sama (misalnya `ropi` atau `ropi-mcp-app_ropi`), pakai server itu. Tool-nya identik.
 
-## Identitas dan hak akses
+## Identitas, login OAuth, dan hak akses
 
 Server MCP berjalan sebagai user ERPNext yang login (OAuth). Data yang terlihat dan aksi yang boleh mengikuti Role dan User Permission user tersebut. Jika hasil kosong atau `PermissionError`, laporkan apa adanya dan arahkan ke administrator. Jangan pernah mencoba mengakali permission.
+
+### Tool autentikasi bawaan (tersedia di semua harness)
+
+| Tool | Kegunaan | Argumen penting |
+|---|---|---|
+| `ropi_login` | Login OAuth 2.0 + PKCE langsung dari chat: membuka browser otomatis, menunggu persetujuan, menyimpan sesi ke `~/.config/ropi-mcp/config.json` (berlaku untuk semua harness di komputer ini), dan langsung menyegarkan daftar tool ERPNext tanpa restart | `siteUrl` (opsional), `force` (opsional, untuk ganti akun), `openBrowser` (default `true`), `waitSeconds` (default `120`) |
+| `ropi_auth_status` | Cek situs aktif, akun ERPNext yang login, metode auth, dan jumlah tool siap pakai (otomatis menyinkronkan tool bila user login dari terminal/harness lain) | `force` (default `true`) |
+| `ropi_logout` | Revoke dan hapus sesi OAuth lokal | — |
 
 ## 12 tool yang dipakai
 
@@ -80,7 +88,7 @@ Tautkan setiap record memakai base URL situs ERPNext aktif: `[SINV-JURI-26122300
 
 | Gejala | Tindakan |
 |---|---|
-| 401 / Unauthorized / server belum terhubung | Berhenti. Minta user login lewat `node scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda]` atau tombol **Sign in with ERPNext** di `open_ropi` (atau `/mcp` jika memakai koneksi HTTP manual). |
+| 401 / Unauthorized / server belum terhubung | Langsung panggil tool `ropi_login` (bisa sertakan `siteUrl` bila bukan `https://ropi.co.id`) agar browser login terbuka otomatis dan tool ERPNext langsung aktif. Jika user tidak bisa membuka browser dari sesi itu, berikan link `authUrl` dari output `ropi_login` atau arahkan menjalankan `node scripts/setup.mjs --login`. |
 | `PermissionError` / hasil kosong padahal seharusnya ada | Laporkan bahwa akun user tidak punya akses ke Company/DocType itu. |
 | `DocType ... not found` | Cari nama yang benar dengan `search_doctypes`. |
 | Field tidak dikenal | Cek `get_doctype_schema` lalu ulangi dengan nama field yang benar. |

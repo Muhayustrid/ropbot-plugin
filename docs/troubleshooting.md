@@ -6,11 +6,16 @@
 
 **Penyebab:** belum login, sesi OAuth habis dan gagal refresh, atau token mengarah ke situs lain.
 
-**Solusi:**
+**Solusi tercepat (dari chat di harness mana pun):**
+Cukup ketik **"login ERPNext"** agar agent memanggil tool `ropi_login` (bisa tambahkan `force: true` untuk registrasi ulang OAuth client jika `client_id` lama sudah dihapus di server).
+
+**Solusi via terminal (berlaku untuk semua harness sekaligus):**
 ```bash
-node scripts/ropi-bridge/server.mjs login https://domain-erpnext-anda.com
+node scripts/setup.mjs --login https://domain-erpnext-anda.com
+# atau cek status:
+node scripts/setup.mjs --status
 ```
-(Atau tanpa argumen untuk default `https://ropi.co.id`.) Jika memakai Antigravity dan ingin login dari UI, panggil tool `open_ropi` → tab **Connection** → klik **Sign in with ERPNext**.
+Jika memakai Antigravity Desktop, Anda juga bisa memanggil `open_ropi` → tab **Connection** → klik **Sign in with ERPNext**.
 
 ---
 
@@ -18,11 +23,12 @@ node scripts/ropi-bridge/server.mjs login https://domain-erpnext-anda.com
 
 Cek apakah shell atau config Anda memasang `ROPI_URL`:
 - `ROPI_URL` di environment **mengalahkan** URL di `~/.config/ropi-mcp/config.json`.
-- Untuk pindah permanen, cukup login ke situs baru:
+- Untuk pindah permanen dari chat: panggil `ropi_login(siteUrl="https://staging.ropi.co.id", force=true)` — daftar tool ERPNext langsung diperbarui otomatis tanpa restart.
+- Atau lewat terminal:
   ```bash
-  node scripts/ropi-bridge/server.mjs login https://staging.ropi.co.id
+  node scripts/setup.mjs --login https://staging.ropi.co.id --force-login
   ```
-- Setelah mengganti situs, restart server MCP `ropbot_erp` (Antigravity: **MCP Servers → Refresh**; Claude Code: jalankan `/mcp` lalu reconnect).
+- Jika harness lama tidak otomatis memuat ulang daftar tool, panggil `ropi_auth_status` atau lakukan reconnect MCP (`/mcp` di Claude Code, atau **MCP Servers → Refresh** di Antigravity).
 
 ---
 
