@@ -59,17 +59,17 @@ Ekosistem **RopBot** disusun secara simetris antara **Pusat/Pabrik (`JURI`)** da
 
 | Divisi | Tier Model | Otoritas | Fokus JURI (Pusat/Pabrik) | Fokus Outlet (187 Outlet) |
 |---|---|---|---|---|
-| `sales` | `flash` / `sonnet` | Draft Only | Franchise Beli Putus, B2B/korporat, pasokan internal | POSNext `Sales Invoice`, `POS Monthly Target`, 2 shift, jam sibuk |
-| `marketing` | `flash` / `sonnet` | Draft Only | Program Franchise, Price List Franchise, kampanye brand | `POS Offer`, `POS Coupon`, `POS Package`, Referral/Wallet |
-| `purchasing` | `flash` / `sonnet` | Draft Only | Material Request, Draft RFQ/PO eksternal, 3-way match, OTIF | PO/PR intercompany dari JURI (qty aktual), beli lokal |
-| `ppic` | `flash` / `sonnet` | Draft Only | MRP, konversi baku SFG, 3-Stage Work Order, kesiapan bahan | Kebutuhan SFG & kemasan outlet, jadwal baking, Draft MR |
-| `manufacturing` | `flash` / `sonnet` | Draft Only | 3-Stage WO SFG, Handover Box Plan, yield/scrap, QR Batch | Baking akhir SFG, `POS Production Log/Recipe`, reject baking |
-| `stock-inventory` | `flash` / `sonnet` | Draft Only | FEFO bahan baku & SFG, Warehouse Fulfillment Run, reorder | Stock Opname POSNext (+ Evidence), reject, kemasan kritis |
-| `delivery-logistik` | `flash` / `sonnet` | Draft Only | Pengiriman keluar intercompany & Franchise, cold chain, Driver | Penerimaan dari JURI (<=24 jam), transfer antar-outlet IC, retur |
-| `accounting` | `pro` / `opus` | Draft Only | GL pusat, HPP `4210.000`, AR intercompany, eliminasi, closing | GL per outlet, HPP `4210.000`, AP intercompany, closing outlet |
-| `finance` | `pro` / `opus` | Draft Only | Cashflow pusat, bayar supplier, piutang Franchise, settlement IC | Rekonsiliasi 2 shift POSNext, `Bank Deposits`, `POS Spend Request` |
+| `sales` | `flash` / `sonnet` | Draft + Submit/Cancel (izin user) | Franchise Beli Putus, B2B/korporat, pasokan internal | POSNext `Sales Invoice`, `POS Monthly Target`, 2 shift, jam sibuk |
+| `marketing` | `flash` / `sonnet` | Draft + Submit/Cancel (izin user) | Program Franchise, Price List Franchise, kampanye brand | `POS Offer`, `POS Coupon`, `POS Package`, Referral/Wallet |
+| `purchasing` | `flash` / `sonnet` | Draft + Submit/Cancel (izin user) | Material Request, Draft RFQ/PO eksternal, 3-way match, OTIF | PO/PR intercompany dari JURI (qty aktual), beli lokal |
+| `ppic` | `flash` / `sonnet` | Draft + Submit/Cancel (izin user) | MRP, konversi baku SFG, 3-Stage Work Order, kesiapan bahan | Kebutuhan SFG & kemasan outlet, jadwal baking, Draft MR |
+| `manufacturing` | `flash` / `sonnet` | Draft + Submit/Cancel (izin user) | 3-Stage WO SFG, Handover Box Plan, yield/scrap, QR Batch | Baking akhir SFG, `POS Production Log/Recipe`, reject baking |
+| `stock-inventory` | `flash` / `sonnet` | Draft + Submit/Cancel (izin user) | FEFO bahan baku & SFG, Warehouse Fulfillment Run, reorder | Stock Opname POSNext (+ Evidence), reject, kemasan kritis |
+| `delivery-logistik` | `flash` / `sonnet` | Draft + Submit/Cancel (izin user) | Pengiriman keluar intercompany & Franchise, cold chain, Driver | Penerimaan dari JURI (<=24 jam), transfer antar-outlet IC, retur |
+| `accounting` | `pro` / `opus` | Draft + Submit/Cancel (izin user) | GL pusat, HPP `4210.000`, AR intercompany, eliminasi, closing | GL per outlet, HPP `4210.000`, AP intercompany, closing outlet |
+| `finance` | `pro` / `opus` | Draft + Submit/Cancel (izin user) | Cashflow pusat, bayar supplier, piutang Franchise, settlement IC | Rekonsiliasi 2 shift POSNext, `Bank Deposits`, `POS Spend Request` |
 | `auditor` | `pro` / `opus` | Strictly Read-Only | Audit 3-way match, WO yield, backdated, DN-PR, HPP, payroll | Audit 2 shift/1 drawer, Offline Sync, diskon/refund, opname, reject |
-| `human-resource` | `flash` / `sonnet` | Draft Only | Karyawan PH & pabrik, lembur tengah malam, THR, BPJS, PPh 21 | Karyawan outlet, `Outlet Shift`, `Grooming Check`, kontrak, THR |
+| `human-resource` | `flash` / `sonnet` | Draft + Submit/Cancel (izin user) | Karyawan PH & pabrik, lembur tengah malam, THR, BPJS, PPh 21 | Karyawan outlet, `Outlet Shift`, `Grooming Check`, kontrak, THR |
 | `data-analysis` | `pro` / `opus` | Read-Only Analytics | KPI produksi, procurement, penjualan Franchise, margin SFG | Benchmark 187 outlet, target MTD, Shift 1 vs 2, Menu Engineering |
 | `data-science` | `pro` / `opus` | Read-Only Analytics | Forecast pesanan ke batch SFG, safety stock FEFO, anomali | Forecast per outlet/SKU, elastisitas promo, market basket, outlier |
 

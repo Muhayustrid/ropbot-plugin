@@ -22,37 +22,48 @@ Plugin RopBot menerapkan **4 lapis pengamanan** agar agent AI aman digunakan lan
 
 ---
 
-## Lapis 3: Draft-Only & Konfirmasi Manusia
+## Lapis 3: Konfirmasi Manusia & Anti-Delete
 
 - Agent `Orkestrator`, `JURI` hub, `Outlet` hub, `Auditor`, `Data Analysis`, dan `Data Science` bersifat **Read-Only**.
-- Agent operasional/keuangan/HR hanya diizinkan membuat atau mengubah dokumen **Draft (`docstatus = 0`)**.
-- Sebelum memanggil `create_document`, agent wajib menjalankan resep **R8 draft-guard** (cek Draft serupa 3 hari terakhir agar tidak ganda), memeriksa field wajib dengan `get_doctype_schema`, menampilkan ringkasan isi dokumen, dan meminta konfirmasi user.
-- Review, submit, cancel, dan approval tetap dilakukan manual oleh manusia di Desk ERPNext.
+- Agent operasional/keuangan/HR selalu menyiapkan dokumen baru sebagai **Draft (`docstatus = 0`)** lebih dulu setelah menjalankan resep **R8 draft-guard** (cek Draft serupa 3 hari terakhir agar tidak ganda), memeriksa field wajib dengan `get_doctype_schema`, dan menampilkan ringkasan isi dokumen.
+- Aksi **`submit`** dan **`cancel`** (serta `amend`/workflow bila diminta) diperbolehkan **hanya setelah persetujuan eksplisit user** — agent wajib menampilkan ringkasan dokumen + dampaknya dulu, dan hook RopBot memaksa prompt persetujuan user sebelum eksekusi.
+- Aksi **`delete` / hapus permanen dilarang keras** dan tetap hanya boleh dilakukan manual oleh user di Desk ERPNext.
 
 ---
 
-## Lapis 4: PreToolUse Hook Pemblokir (`scripts/erp_write_guard.mjs`)
+## Lapis 4: PreToolUse Hook 3-Tingkat (`scripts/erp_write_guard.mjs`)
 
 Di **Antigravity** (`hooks.json`) dan **Claude Code** (`claude/hooks.json`), setiap pemanggilan tool MCP dicegat otomatis oleh `scripts/erp_write_guard.mjs` sebelum dieksekusi.
 
-### Aksi yang Otomatis Diblokir (Hard Deny)
+### 1. Diblokir Keras (`deny`) — Khusus Penghapusan Permanen
 
-| Pola Panggilan MCP | Status |
+| Pola Panggilan MCP | Keputusan Hook |
 |---|---|
-| `delete_document` | Diblokir |
-| `call_document_method` dengan method mengandung `submit`, `cancel`, `delete`, `discard`, `amend`, `rename`, `trash`, `apply_workflow`, `bulk_update`, `delete_items` | Diblokir |
-| `call_method` dengan method mengandung token blokir di atas (mis. `frappe.client.cancel`, `frappe.model.workflow.apply_workflow`) | Diblokir |
-| `call_method` → `*.savedocs` dengan `action` = `Submit` / `Cancel` / `Update` | Diblokir |
-| `call_method` → `*.save` dengan `doc.docstatus` = `1` atau `2` | Diblokir |
-| `call_method` → `*.set_value` dengan `fieldname = "docstatus"` | Diblokir |
-| `create_document` / `update_document` yang mengatur `docstatus` ke `1` atau `2` | Diblokir |
-| Payload JSON rusak yang tampak seperti write ERPNext | **Fail-closed** (diblokir) |
+| `delete_document` | **Deny** |
+| `call_document_method` / `call_method` dengan method mengandung `delete`, `trash`, `discard`, `delete_items` | **Deny** |
+| `call_method` → `*.savedocs` dengan `action` = `Delete` / `Discard` / `Trash` | **Deny** |
+| Payload JSON rusak yang tampak seperti aksi `delete` | **Deny** (fail-closed) |
 
-### Aksi yang Diizinkan (Tetap Lewat Persetujuan Harness)
+### 2. Wajib Persetujuan Eksplisit User (`force_ask` di Antigravity / `ask` di Claude Code)
+
+> Di Antigravity, keputusan **`force_ask`** selalu menampilkan dialog persetujuan user dan **mengabaikan cache "Always Allow"**, sehingga `submit` / `cancel` tidak pernah lolos tanpa persetujuan.
+
+| Pola Panggilan MCP | Keputusan Hook |
+|---|---|
+| `call_document_method` dengan method mengandung `submit`, `cancel`, `amend`, `rename`, `apply_workflow`, `bulk_update` | **force_ask / ask** |
+| `call_method` dengan method mengandung token di atas (mis. `frappe.client.submit`, `frappe.client.cancel`, `frappe.model.workflow.apply_workflow`) | **force_ask / ask** |
+| `call_method` → `*.savedocs` dengan `action` = `Submit` / `Cancel` / `Update` | **force_ask / ask** |
+| `call_method` → `*.save` dengan `doc.docstatus` = `1` atau `2` | **force_ask / ask** |
+| `call_method` → `*.set_value` dengan `fieldname = "docstatus"` | **force_ask / ask** |
+| `create_document` / `update_document` yang mengatur `docstatus` ke `1` atau `2` | **force_ask / ask** |
+| Payload JSON rusak yang tampak seperti write non-delete ERPNext | **force_ask / ask** |
+
+### 3. Diizinkan (`allow`)
 
 - Semua tool baca (`search_doctypes`, `get_doctype_schema`, `list_documents`, `count_documents`, `get_document`, `search_methods`, `get_method_schema`, `list_document_methods`).
+- Tool auth (`ropi_login`, `ropi_auth_status`, `ropi_logout`, `open_ropi`).
 - `call_method` baca seperti `frappe.client.get_list` (agregasi `group_by`) dan `frappe.desk.query_report.run`.
-- `create_document` / `update_document` tanpa mengubah `docstatus` ke 1/2 (Draft saja).
+- `create_document` / `update_document` untuk dokumen Draft (`docstatus = 0` atau tidak diatur).
 - Tool non-ERPNext (server MCP lain) dilewatkan tanpa gangguan.
 
 > **Catatan Codex, Cursor, dan Gemini CLI**: harness tersebut tidak menjalankan `PreToolUse` hook Antigravity/Claude Code. Perlindungan berasal dari `portable/AGENTS.md` + persetujuan tool manual bawaan harness — jangan aktifkan auto-approve untuk tool tulis MCP.
@@ -64,7 +75,7 @@ Di **Antigravity** (`hooks.json`) dan **Claude Code** (`claude/hooks.json`), set
 Dari repo induk (`Robot AI ERPNext`), jalankan:
 
 ```bash
-python3 scripts/validate_ropbot_plugin.py    # 19 unit test guard + secret scan + struktur
+python3 scripts/validate_ropbot_plugin.py    # unit test guard 3-tingkat + secret scan + struktur
 agy plugin validate --strict ./ropbot-plugin # validasi manifest Antigravity
 (cd ropbot-plugin && claude plugin validate .)
 ```

@@ -147,9 +147,9 @@ Otomatis memakai bridge lokal dan konfigurasi `~/.config/ropi-mcp/config.json` (
 
 ## Keamanan
 
-- Default read-only. Agent operasional hanya boleh membuat/mengubah **Draft** setelah konfirmasi user.
-- `scripts/erp_write_guard.mjs` memblokir `delete_document`, submit/cancel/amend/rename/workflow lewat `call_document_method` atau `call_method`, dan create/update yang mengubah `docstatus` ke 1 atau 2.
-- Hak akses tetap ditentukan ERPNext. Plugin tidak bisa melihat data yang tidak boleh dilihat akun user.
+- Default read-only. Agent operasional dapat membuat/mengubah **Draft** serta menjalankan **`submit` / `cancel`** hanya setelah menampilkan ringkasan dan mendapat **persetujuan eksplisit user**.
+- `scripts/erp_write_guard.mjs` menerapkan guard 3 tingkat: **blokir keras (`deny`)** hanya untuk aksi hapus permanen (`delete_document`, `delete`/`trash`/`discard`), **wajib prompt persetujuan user (`force_ask` di Antigravity / `ask` di Claude Code)** untuk setiap `submit`, `cancel`, `amend`, `rename`, `apply_workflow`, `bulk_update`, atau perubahan `docstatus` ke 1/2, serta **izinkan** untuk baca dan Draft (`docstatus = 0`).
+- Hak akses tetap ditentukan ERPNext. Plugin tidak bisa melihat atau mengubah data yang tidak diizinkan akun user.
 
 ## Mengubah atau membangun ulang
 

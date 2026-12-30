@@ -43,7 +43,7 @@ Server MCP berjalan sebagai user ERPNext yang login (OAuth). Data yang terlihat 
 | `call_document_method` | Method milik satu dokumen | `doctype`, `name`, `method`, `args` |
 | `create_document` / `update_document` | Tulis record (Draft saja, lihat aturan keamanan) | `doctype`, `data` (+`name`) |
 
-`delete_document` serta submit/cancel/amend/rename/workflow diblokir oleh hook RopBot dan tidak boleh dicoba.
+`delete_document` (serta method penghapusan `delete`/`trash`/`discard`) diblokir keras oleh hook RopBot dan tidak boleh dicoba. Aksi `submit` dan `cancel` (serta `amend`/rename/workflow) diperbolehkan hanya setelah menampilkan ringkasan dokumen dan mendapat persetujuan eksplisit user — hook RopBot selalu memicu prompt persetujuan user (`force_ask` / `ask`) sebelum mengeksekusinya.
 
 ## Format argumen (sudah diuji di ERPNext v16)
 

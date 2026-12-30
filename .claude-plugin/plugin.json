@@ -1,7 +1,7 @@
 {
   "name": "ropbot",
   "version": "1.0.0",
-  "description": "30 RopBot agents for PT Juara Roti Indonesia (Roti Ropi) that work on ERPNext only through the Frappe MCP server (OAuth per user): RopBot Orkestrator, 14 JURI agents (hub + 13 divisions), 14 Outlet agents (hub + 13 divisions), plus a Flow builder. Delete and submit/cancel are blocked by a PreToolUse hook.",
+  "description": "30 RopBot agents for PT Juara Roti Indonesia (Roti Ropi) that work on ERPNext only through the Frappe MCP server (OAuth per user): RopBot Orkestrator, 14 JURI agents (hub + 13 divisions), 14 Outlet agents (hub + 13 divisions), plus a Flow builder. Delete is blocked by a PreToolUse hook, while submit and cancel require explicit user approval.",
   "author": {
     "name": "PT Juara Roti Indonesia (Roti Ropi)"
   },
