@@ -32,10 +32,11 @@ Server MCP Frappe v16 mendukung OAuth MCP (PKCE + Dynamic Client Registration). 
 2. Field `"url"` yang tersimpan saat login di `~/.config/ropi-mcp/config.json` (dibagikan bersama plugin `ropi-mcp-app`).
 3. Default `https://ropi.co.id` jika belum ada konfigurasi.
 
-### Cara Login atau Pindah Situs ERPNext (Zero Friction)
+### Cara Login atau Pindah Situs ERPNext (Tanpa Harus Minta AI)
 
-1. **Langsung dari chat di harness mana pun (paling mudah):** cukup ketik *"login ERPNext"* (atau minta agent memanggil tool `ropi_login`). Browser akan terbuka otomatis, klik **Allow**, dan seluruh tool ERPNext langsung aktif tanpa restart MCP.
-2. **Satu perintah untuk komputer baru atau harness baru:**
+1. **Langsung dari UI Plugin Antigravity (1 klik, tanpa chat):** buka **Plugins → ROPI ERPNext** di sidebar kiri (atau tombol **`+`** di side panel → **ROPI ERPNext**). Jika belum login, otomatis terbuka tab **Connection** — ubah **Site URL** bila perlu (default `https://ropi.co.id`), lalu klik **Sign in with ERPNext** dan tekan **Allow** di browser. Anda juga bisa **Switch account**, **Sign out**, atau menjelajahi DocType langsung dari panel ini.
+2. **Langsung dari chat di harness mana pun:** cukup ketik *"login ERPNext"* (agent memanggil tool `ropi_login`). Browser terbuka otomatis, klik **Allow**, dan seluruh tool ERPNext langsung aktif tanpa restart MCP.
+3. **Satu perintah untuk komputer baru atau harness baru:**
    ```bash
    # Auto-detect Antigravity / Claude Code / Codex / Cursor / Gemini CLI + login OAuth 1x
    node scripts/setup.mjs
@@ -45,14 +46,13 @@ Server MCP Frappe v16 mendukung OAuth MCP (PKCE + Dynamic Client Registration). 
    node scripts/setup.mjs --status
    node scripts/setup.mjs --logout
    ```
-   Login **1x** otomatis tersimpan di `~/.config/ropi-mcp/config.json` (`0600`) dan langsung dipakai bersama oleh **semua harness** di komputer tersebut.
-3. **CLI bridge langsung (opsional):**
+   Login **1x** otomatis tersimpan di `~/.config/ropi-mcp/config.json` (`0600`) dan langsung dipakai bersama oleh **semua harness** di komputer tersebut (bridge Antigravity otomatis memantau perubahan file konfigurasi dan menyegarkan daftar tool ERPNext).
+4. **CLI bridge langsung (opsional):**
    ```bash
    node scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda.com]
    node scripts/ropi-bridge/server.mjs status
    node scripts/ropi-bridge/server.mjs logout
    ```
-4. **UI Antigravity (opsional):** panggil tool `open_ropi` → tab **Connection** → klik **Sign in with ERPNext**.
 
 > **Kenapa memakai bridge lokal (`scripts/ropi-bridge/server.mjs`)?** Remote HTTP OAuth bawaan beberapa harness gagal di Frappe (`invalid_scope` saat DCR tidak mengirim `scope: "mcp"`, dan `Mismatching redirect URI` jika `OAuth Client` manual memiliki 2 baris `Redirect URIs` dipisah newline). Bridge ini menjalankan **OAuth 2.0 + PKCE + DCR** otomatis dengan `scope: "mcp"` dan 1 loopback redirect (`http://127.0.0.1:43821/callback`), menyimpan token + auto-refresh + URL situs lokal di `~/.config/ropi-mcp/config.json` (`0600`), tanpa perlu `OAuth Client` manual di ERPNext.
 

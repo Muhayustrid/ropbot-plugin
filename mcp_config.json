@@ -5,10 +5,7 @@
       "args": [
         "${PLUGIN_ROOT}/scripts/ropi-bridge/server.mjs",
         "--data-dir=${PLUGIN_DATA}"
-      ],
-      "env": {
-        "ROPI_NO_ENTRYPOINTS": "1"
-      }
+      ]
     }
   }
 }

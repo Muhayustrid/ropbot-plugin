@@ -6,7 +6,10 @@
 
 **Penyebab:** belum login, sesi OAuth habis dan gagal refresh, atau token mengarah ke situs lain.
 
-**Solusi tercepat (dari chat di harness mana pun):**
+**Solusi tercepat (tanpa chat di Antigravity App):**
+Buka **Plugins → ROPI ERPNext** di sidebar kiri (atau tombol **`+`** di side panel) → tab **Connection** → masukkan/periksa **Site URL** → klik **Sign in with ERPNext**.
+
+**Solusi dari chat (semua harness):**
 Cukup ketik **"login ERPNext"** agar agent memanggil tool `ropi_login` (bisa tambahkan `force: true` untuk registrasi ulang OAuth client jika `client_id` lama sudah dihapus di server).
 
 **Solusi via terminal (berlaku untuk semua harness sekaligus):**
@@ -15,7 +18,6 @@ node scripts/setup.mjs --login https://domain-erpnext-anda.com
 # atau cek status:
 node scripts/setup.mjs --status
 ```
-Jika memakai Antigravity Desktop, Anda juga bisa memanggil `open_ropi` → tab **Connection** → klik **Sign in with ERPNext**.
 
 ---
 

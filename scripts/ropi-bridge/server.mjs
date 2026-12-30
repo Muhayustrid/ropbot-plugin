@@ -17090,7 +17090,7 @@ var StdioServerTransport = class {
 };
 
 // src/server/auth.ts
-import { readFileSync, writeFileSync, mkdirSync, chmodSync, existsSync, renameSync, unlinkSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, chmodSync, existsSync, renameSync, unlinkSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 var DEFAULT_ROPI_URL = "https://ropi.co.id";
@@ -18133,7 +18133,9 @@ var APP_TOOLS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        siteUrl: { type: "string" }
+        siteUrl: { type: "string" },
+        forceRegister: { type: "boolean" },
+        openBrowser: { type: "boolean" }
       }
     },
     _meta: APP_ONLY_META
@@ -18216,6 +18218,10 @@ async function main() {
   const upstream = new RopiUpstreamClient(dataDir);
   let pendingOAuth = null;
   let lastPublishedToolKey = "";
+  let lastWatchedAuthKey = (() => {
+    const a = upstream.getAuth();
+    return `${a.mcpUrl}|${a.authorization ?? ""}`;
+  })();
   const server = new Server(
     { name: "ropi-mcp-app", version: "1.1.0" },
     {
@@ -18235,6 +18241,8 @@ async function main() {
     }
   };
   const notifyToolsChanged = async (force = false) => {
+    const a = upstream.getAuth();
+    lastWatchedAuthKey = `${a.mcpUrl}|${a.authorization ?? ""}`;
     try {
       const tools = await upstream.listTools(force);
       const key = tools.map((t) => t.name).sort().join(",");
@@ -18251,6 +18259,29 @@ async function main() {
         }
       }
     }
+  };
+  const startConfigWatcher = () => {
+    const watchedPath = getDefaultConfigPath();
+    const statSignature = () => {
+      try {
+        const st = statSync(watchedPath);
+        return `${st.mtimeMs}:${st.size}`;
+      } catch {
+        return "missing";
+      }
+    };
+    let lastStat = statSignature();
+    const timer = setInterval(() => {
+      const nextStat = statSignature();
+      if (nextStat === lastStat) return;
+      lastStat = nextStat;
+      const nextAuth = upstream.getAuth();
+      const nextKey = `${nextAuth.mcpUrl}|${nextAuth.authorization ?? ""}`;
+      if (nextKey === lastWatchedAuthKey) return;
+      lastWatchedAuthKey = nextKey;
+      void notifyToolsChanged(true);
+    }, 4e3);
+    timer.unref?.();
   };
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
     resources: [
@@ -18495,11 +18526,14 @@ async function main() {
       if (name === "ropi_app_oauth_start") {
         await cancelPendingOAuth();
         const auth = upstream.getAuth();
-        const targetUrl = typeof args.siteUrl === "string" && args.siteUrl.trim() ? args.siteUrl.trim() : auth.siteUrl;
+        const targetUrl = typeof args.siteUrl === "string" && args.siteUrl.trim() ? normalizeSiteUrl(args.siteUrl.trim()).siteUrl : auth.siteUrl;
+        const openBrowser = Boolean(args.openBrowser);
+        const forceRegister = Boolean(args.forceRegister);
         const session = await startOAuthLogin({
           siteUrl: targetUrl,
           configPath: auth.configPath,
-          openBrowser: false,
+          openBrowser,
+          forceRegister,
           onComplete: async (result) => {
             if (result.ok) {
               await notifyToolsChanged(true);
@@ -18510,7 +18544,8 @@ async function main() {
         return jsonToolResult("Browser login session started.", {
           status: pendingOAuth.status,
           authUrl: pendingOAuth.authUrl,
-          siteUrl: pendingOAuth.siteUrl
+          siteUrl: pendingOAuth.siteUrl,
+          browserOpened: pendingOAuth.browserOpened
         });
       }
       if (name === "ropi_app_oauth_poll") {
@@ -18556,6 +18591,7 @@ async function main() {
   });
   const transport = new StdioServerTransport();
   await server.connect(transport);
+  startConfigWatcher();
   console.error("[ropi-mcp-app] Server started on stdio.");
 }
 main().catch((err) => {

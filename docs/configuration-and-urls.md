@@ -20,7 +20,15 @@ Bridge MCP lokal (`scripts/ropi-bridge/server.mjs`, dipakai bersama oleh Antigra
 
 Setiap anggota tim login menggunakan akun ERPNext masing-masing. Hak akses data (Company, DocType, read/write) otomatis mengikuti Role dan User Permission akun tersebut di ERPNext.
 
-### Opsi A: Langsung dari Chat (Semua Harness — Paling Mudah)
+### Opsi A: Langsung dari UI Plugin Antigravity (Tanpa Chat)
+
+Di Antigravity App, klik **Plugins → ROPI ERPNext** di sidebar kiri (atau tombol **`+`** di side panel → **ROPI ERPNext**):
+1. Jika belum login, tab **Connection** terbuka otomatis (jika sudah login, klik tab **Connection**).
+2. Pastikan atau ubah **Site URL** (default `https://ropi.co.id`, bisa diisi URL staging/Frappe Cloud lain).
+3. Klik **Sign in with ERPNext** (atau **Switch account** / **Connect to site**) → klik **Allow** di browser.
+4. Token disimpan ke `~/.config/ropi-mcp/config.json` (`0600`) dan seluruh tool ERPNext langsung aktif tanpa restart MCP.
+
+### Opsi B: Langsung dari Chat (Semua Harness)
 
 Di Antigravity, Claude Code, Codex, Cursor, atau Gemini CLI, cukup ketik **"login ERPNext"** (atau *"login ke https://staging.ropi.co.id"*):
 1. Agent memanggil tool MCP `ropi_login`.
@@ -31,7 +39,7 @@ Tool auth lain yang tersedia di semua harness:
 - `ropi_auth_status` — cek situs aktif, akun ERPNext yang sedang login, dan sinkronkan tool bila login dilakukan dari terminal/harness lain.
 - `ropi_logout` — revoke & hapus sesi OAuth lokal.
 
-### Opsi B: Satu Perintah Setup & Login (`scripts/setup.mjs`)
+### Opsi C: Satu Perintah Setup & Login (`scripts/setup.mjs`)
 
 Untuk memasang di komputer baru atau menambahkan harness lain (Antigravity, Claude Code, Codex, Cursor, Gemini CLI):
 
@@ -48,15 +56,13 @@ node scripts/setup.mjs --logout
 
 Login **1x** otomatis dipakai bersama oleh seluruh harness di komputer tersebut. Saat token habis, bridge membaca ulang `config.json` dari disk sebelum refresh sehingga penggunaan multi-harness secara bersamaan tidak memicu konflik `refresh_token`.
 
-### Opsi C: CLI Bridge Langsung atau UI Antigravity (`open_ropi`)
+### Opsi D: CLI Bridge Langsung
 
 ```bash
 node scripts/ropi-bridge/server.mjs login [https://domain-erpnext-anda.com] [--force] [--no-browser]
 node scripts/ropi-bridge/server.mjs status [--json]
 node scripts/ropi-bridge/server.mjs logout
 ```
-
-Atau di Antigravity Desktop: panggil tool `open_ropi` → tab `connection` → masukkan **Site URL** → klik **Sign in with ERPNext**.
 
 Yang dilakukan bridge secara otomatis:
 1. Menemukan metadata OAuth dari `<SITE_URL>/.well-known/oauth-protected-resource` dan `/.well-known/oauth-authorization-server`.
@@ -77,7 +83,7 @@ Cocok jika Anda sering berpindah antar situs (production vs staging) atau menggu
 | `ROPI_API_KEY` + `ROPI_API_SECRET` | Auth API Key (otomatis jadi `token key:secret`) | — |
 | `ROPI_TOKEN` | Menerima `key:secret` atau `token key:secret` | — |
 | `ROPI_AUTH_HEADER` | Header `Authorization` penuh | — |
-| `ROPI_NO_ENTRYPOINTS` | Set `1` untuk menyembunyikan tab sidebar ganda (default di plugin RopBot) | `1` |
+| `ROPI_NO_ENTRYPOINTS` | Set `1` hanya jika ingin menyembunyikan tab **ROPI ERPNext** di sidebar/side panel Antigravity (default aktif) | *(kosong)* |
 
 ### Contoh: Menyimpan Dua Profil (Production & Staging)
 
